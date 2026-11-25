@@ -8,6 +8,7 @@ import { useSession } from '../auth/session-context.ts';
 import '../auth/login.css';
 import { OrderCard } from '../components/OrderCard.tsx';
 import '../orders/orders.css';
+import { OrderCardSkeleton } from '../components/OrderCardSkeleton.tsx';
 import { InstallPrompt } from '../pwa/InstallPrompt.tsx';
 
 export function OrdersPage() {
@@ -48,10 +49,12 @@ export function OrdersPage() {
             {t('logOut')}
           </button>
         </header>
-
         {isLoading && (
-          <div className="orders-page__state">
-            <p role="status">{t('loading')}</p>
+          <div className="orders-page__list" role="status">
+            <span className="orders-page__loading-text">{t('loading')}</span>
+            <OrderCardSkeleton />
+            <OrderCardSkeleton />
+            <OrderCardSkeleton />
           </div>
         )}
 
