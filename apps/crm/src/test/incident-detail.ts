@@ -52,6 +52,7 @@ export function buildIncidentDetail(overrides: Partial<IncidentDetail> = {}): In
       routeId: null,
       address: 'Calle Mayor 1, Madrid',
       status: 'in_transit',
+      createdAt: '2026-11-12T09:00:00.000Z',
     },
     customer: {
       id: '4d5e6f70-0000-4000-8000-000000000001',

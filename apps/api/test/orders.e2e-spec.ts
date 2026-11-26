@@ -40,6 +40,7 @@ describe('Orders (e2e)', () => {
           routeId: null,
           address: 'Calle Mayor 1',
           status: 'pending',
+          createdAt: '2026-11-01T09:00:00.000Z',
         },
         {
           id: ids.anaRoutedOrder,
@@ -47,6 +48,7 @@ describe('Orders (e2e)', () => {
           routeId: ids.route,
           address: 'Calle Mayor 1',
           status: 'failed',
+          createdAt: '2026-11-01T08:00:00.000Z',
         },
       ],
     });

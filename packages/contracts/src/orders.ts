@@ -1,7 +1,7 @@
 import { ORDER_STATUSES } from '@csl/shared-types';
 import { z } from 'zod';
 
-import { uuidSchema } from './common.js';
+import { isoDateTimeSchema, uuidSchema } from './common.js';
 
 import type { Order } from '@csl/shared-types';
 
@@ -14,6 +14,7 @@ export const orderSchema = z
     routeId: uuidSchema.nullable(),
     address: z.string(),
     status: orderStatusSchema,
+    createdAt: isoDateTimeSchema,
   })
   .meta({ id: 'Order' }) satisfies z.ZodType<Order>;
 

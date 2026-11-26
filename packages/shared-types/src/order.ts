@@ -8,4 +8,5 @@ export interface Order {
   routeId: string | null;
   address: string;
   status: OrderStatus;
+  createdAt: string;
 }

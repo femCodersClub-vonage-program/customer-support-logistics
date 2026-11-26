@@ -10,5 +10,6 @@ export function toOrder(row: OrderRow): Order {
     routeId: row.routeId,
     address: row.address,
     status: row.status,
+    createdAt: row.createdAt.toISOString(),
   };
 }
