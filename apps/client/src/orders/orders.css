@@ -119,6 +119,10 @@
   font-weight: 600;
   overflow-wrap: anywhere;
 }
+.order-card__date {
+  font-size: 14px;
+  line-height: 1.5;
+}
 
 .order-card__details {
   display: flex;
@@ -276,6 +280,10 @@
 .order-card__skeleton--title {
   width: 70%;
   height: 24px;
+}
+.order-card__skeleton--date {
+  width: 45%;
+  height: 21px;
 }
 
 .order-card__skeleton--details {
