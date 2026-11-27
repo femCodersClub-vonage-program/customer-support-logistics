@@ -9,7 +9,7 @@ import type { ReactNode } from 'react';
 
 interface OrderCardProps {
   order: Order;
-  incidentId?: string;
+  incidentId?: string | null;
 }
 
 const statusIcons: Record<Order['status'], ReactNode> = {

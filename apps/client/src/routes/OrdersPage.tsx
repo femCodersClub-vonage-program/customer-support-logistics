@@ -76,7 +76,7 @@ export function OrdersPage() {
         {!isLoading && !isError && orders.length > 0 && (
           <section className="orders-page__list" aria-label={t('title')}>
             {orders.map((order) => (
-              <OrderCard key={order.id} order={order} />
+              <OrderCard key={order.id} order={order} incidentId={order.incidentId} />
             ))}
           </section>
         )}
