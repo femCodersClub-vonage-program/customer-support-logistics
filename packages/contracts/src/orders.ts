@@ -18,9 +18,11 @@ export const orderSchema = z
   })
   .meta({ id: 'Order' }) satisfies z.ZodType<Order>;
 
-export const orderListItemSchema = orderSchema.extend({
-  incidentId: uuidSchema.nullable(),
-});
+export const orderListItemSchema = orderSchema
+  .extend({
+    incidentId: uuidSchema.nullable(),
+  })
+  .meta({ id: 'OrderListItem' });
 
 export const listOrdersResponseSchema = z
   .object({ items: z.array(orderListItemSchema) })
