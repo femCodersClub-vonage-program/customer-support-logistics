@@ -71,5 +71,6 @@ describe('OpenAPI (e2e)', () => {
     expect(document.components.schemas).toHaveProperty('StartMediationResponse');
     expect(document.components.schemas).toHaveProperty('ClientTokenResponse');
     expect(document.components.schemas).toHaveProperty('IncidentStreamEvent');
+    expect(document.components.schemas).toHaveProperty('OrderListItem');
   });
 });

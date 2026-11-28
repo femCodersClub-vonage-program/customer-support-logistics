@@ -49,9 +49,12 @@ export function OrdersPage() {
             {t('logOut')}
           </button>
         </header>
+        <p className="orders-page__loading-text" role="status">
+          {isLoading ? t('loading') : !isError && t('loaded', { count: orders.length })}
+        </p>
+
         {isLoading && (
-          <div className="orders-page__list" role="status">
-            <span className="orders-page__loading-text">{t('loading')}</span>
+          <div className="orders-page__list">
             <OrderCardSkeleton />
             <OrderCardSkeleton />
             <OrderCardSkeleton />

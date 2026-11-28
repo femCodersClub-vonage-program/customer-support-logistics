@@ -42,16 +42,17 @@ describe('OrdersPage', () => {
 
     try {
       const loading = await screen.findByText('Loading your orders...');
-      const status = loading.closest('[role="status"]');
 
-      expect(status).not.toBeNull();
-      expect(status?.querySelectorAll('.order-card[aria-hidden="true"]')).toHaveLength(3);
+      expect(loading).toHaveAttribute('role', 'status');
+      expect(document.querySelectorAll('.order-card[aria-hidden="true"]')).toHaveLength(3);
     } finally {
       releaseOrders();
     }
 
     expect(await screen.findByText('You have no orders yet.')).toBeInTheDocument();
     expect(screen.queryByText('Loading your orders...')).not.toBeInTheDocument();
+    expect(document.querySelectorAll('.order-card[aria-hidden="true"]')).toHaveLength(0);
+    expect(screen.getByText('No orders to show.')).toHaveAttribute('role', 'status');
   });
 
   it('displays the order date in English', async () => {
@@ -109,6 +110,7 @@ describe('OrdersPage', () => {
 
     expect(screen.getByText('Address: Calle Mayor 1')).toBeInTheDocument();
     expect(screen.getByText('Pending')).toBeInTheDocument();
+    expect(screen.getByText('You have 1 order.')).toHaveAttribute('role', 'status');
   });
 
   it('displays an empty state when the customer has no orders', async () => {
