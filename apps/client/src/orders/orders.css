@@ -119,6 +119,10 @@
   font-weight: 600;
   overflow-wrap: anywhere;
 }
+.order-card__date {
+  font-size: 14px;
+  line-height: 1.5;
+}
 
 .order-card__details {
   display: flex;
@@ -266,6 +270,53 @@
 .order-card__button:visited {
   background-color: var(--color-primary);
   color: var(--color-surface);
+}
+
+.order-card__skeleton {
+  background-color: var(--color-border-card);
+  border-radius: 6px;
+}
+
+.order-card__skeleton--title {
+  width: 70%;
+  height: 24px;
+}
+.order-card__skeleton--date {
+  width: 45%;
+  height: 21px;
+}
+
+.order-card__skeleton--details {
+  width: 90%;
+  height: 24px;
+}
+
+.order-card__skeleton--icon {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+}
+
+.order-card__skeleton--status {
+  width: 40%;
+  height: 14px;
+}
+
+.order-card__skeleton--button {
+  width: 75%;
+  max-width: 220px;
+  height: 44px;
+  border-radius: 8px;
+}
+
+.orders-page__loading-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 @media (min-width: 640px) {
