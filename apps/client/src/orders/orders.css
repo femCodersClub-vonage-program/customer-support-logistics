@@ -119,8 +119,10 @@
   font-weight: 600;
   overflow-wrap: anywhere;
 }
+
 .order-card__date {
-  font-size: 14px;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
   line-height: 1.5;
 }
 
@@ -272,41 +274,65 @@
   color: var(--color-surface);
 }
 
+.order-card--skeleton:hover {
+  border-color: var(--color-border-card);
+  box-shadow: var(--shadow-xs);
+}
+
 .order-card__skeleton {
   background-color: var(--color-border-card);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
+  animation: order-skeleton-pulse 1.5s ease-in-out infinite;
 }
 
 .order-card__skeleton--title {
-  width: 70%;
-  height: 24px;
-}
-.order-card__skeleton--date {
-  width: 45%;
-  height: 21px;
-}
-
-.order-card__skeleton--details {
-  width: 90%;
-  height: 24px;
-}
-
-.order-card__skeleton--icon {
-  width: 28px;
-  height: 28px;
-  flex-shrink: 0;
+  width: 55%;
+  height: 1.375rem;
 }
 
 .order-card__skeleton--status {
-  width: 40%;
-  height: 14px;
+  width: 6.5rem;
+  height: 1.75rem;
+  border-radius: var(--radius-pill);
+}
+
+.order-card__skeleton--date {
+  width: 9rem;
+  height: 1.25rem;
+}
+
+.order-card__skeleton--details {
+  width: 85%;
+  height: 1.375rem;
+}
+
+.order-card__skeleton--progress {
+  width: 100%;
+  height: 6px;
+  border-radius: var(--radius-pill);
 }
 
 .order-card__skeleton--button {
-  width: 75%;
-  max-width: 220px;
-  height: 44px;
-  border-radius: 8px;
+  width: 100%;
+  height: 48px;
+  border-radius: var(--radius-md);
+}
+
+@keyframes order-skeleton-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .order-card__skeleton {
+    animation: none;
+  }
 }
 
 .orders-page__loading-text {
@@ -338,6 +364,10 @@
 
   .order-card__button {
     width: auto;
+  }
+
+  .order-card__skeleton--button {
+    width: 13rem;
   }
 }
 
