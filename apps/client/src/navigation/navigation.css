@@ -10,7 +10,7 @@
   border-top: 1px solid var(--color-border-card);
   background-color: var(--color-surface);
   padding-bottom: env(safe-area-inset-bottom);
-  box-shadow: 0 -2px 12px rgb(13 13 13 / 6%);
+  box-shadow: 0 -2px 12px color-mix(in srgb, var(--color-text) 6%, transparent);
 }
 
 .customer-nav__list {
