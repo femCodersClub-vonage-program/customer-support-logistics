@@ -27,6 +27,10 @@ vi.mock('../../../components/IncidentActions', () => ({
   IncidentActions: () => <div>Actions</div>,
 }));
 
+vi.mock('../../../components/IncidentLive', () => ({
+  IncidentLive: () => null,
+}));
+
 const incidentId = '11111111-1111-4111-8111-111111111111';
 
 const incident: IncidentDetail = {

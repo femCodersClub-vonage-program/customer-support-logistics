@@ -1,4 +1,4 @@
-import { ApiError } from '@csl/api-client';
+﻿import { ApiError } from '@csl/api-client';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
@@ -6,6 +6,7 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import { ContactLanguage } from '../../../components/ContactLanguage';
 import { EvidenceGallery } from '../../../components/EvidenceGallery';
 import { IncidentActions } from '../../../components/IncidentActions';
+import { IncidentLive } from '../../../components/IncidentLive';
 import { PhoneReveal } from '../../../components/PhoneReveal';
 import { StatusBadge } from '../../../components/StatusBadge';
 import { currentAgentId, serverApi } from '../../../lib/api.server';
@@ -63,6 +64,7 @@ export default async function IncidentPage({ params }: IncidentPageProps) {
 
   return (
     <div className={styles.page}>
+      <IncidentLive incidentId={incident.id} />
       <div className={styles.topLinks}>
         <Link href="/inbox" className={styles.backLink}>
           ← {t('backToInbox')}
