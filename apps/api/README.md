@@ -132,16 +132,17 @@ Vonage is enabled by default. While it is enabled, the API refuses to start unle
 
 It is disabled when `VONAGE_ENABLED=false` or `NODE_ENV=test`. Then no variable is required and every `VonageService` method fails with `VonageDisabledError` without calling Vonage. `.env.example` disables it, so the API starts locally without a Vonage account. Variables that are set are still validated while Vonage is disabled.
 
-| Variable                  | What it is                                                                                    |
-| ------------------------- | --------------------------------------------------------------------------------------------- |
-| `VONAGE_ENABLED`          | `true` (default) or `false`                                                                   |
-| `VONAGE_API_KEY`          | API key, on the dashboard home page                                                           |
-| `VONAGE_API_SECRET`       | API secret, next to the key                                                                   |
-| `VONAGE_APPLICATION_ID`   | Id of the Vonage Application, used by Voice and Verify v2                                     |
-| `VONAGE_PRIVATE_KEY`      | Content of the application's private key (PEM). Line breaks can be written as `\n`            |
-| `VONAGE_VIRTUAL_NUMBER`   | The number we send SMS and call from, in E.164 (`+34600000000`)                               |
-| `VONAGE_SIGNATURE_SECRET` | Secret that signs the webhooks Vonage sends us ([#30])                                        |
-| `PUBLIC_URL`              | Public HTTPS URL of the API, which Vonage calls for webhooks. A tunnel such as ngrok in local |
+| Variable                  | What it is                                                                                               |
+| ------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `VONAGE_ENABLED`          | `true` (default) or `false`                                                                              |
+| `VONAGE_API_KEY`          | API key, on the dashboard home page                                                                      |
+| `VONAGE_API_SECRET`       | API secret, next to the key                                                                              |
+| `VONAGE_APPLICATION_ID`   | Id of the Vonage Application, used by Voice and Verify v2                                                |
+| `VONAGE_PRIVATE_KEY`      | Content of the application's private key (PEM). Line breaks can be written as `\n`                       |
+| `VONAGE_VIRTUAL_NUMBER`   | The number we send SMS and call from, in E.164 (`+34600000000`)                                          |
+| `VONAGE_VOICE_NUMBER`     | Optional separate E.164 number for outbound Voice calls (defaults to `VONAGE_VIRTUAL_NUMBER` when unset) |
+| `VONAGE_SIGNATURE_SECRET` | Secret that signs the webhooks Vonage sends us ([#30])                                                   |
+| `PUBLIC_URL`              | Public HTTPS URL of the API, which Vonage calls for webhooks. A tunnel such as ngrok in local            |
 
 ### Setting up a Vonage account for development
 
