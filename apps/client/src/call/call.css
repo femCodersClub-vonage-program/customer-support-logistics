@@ -258,6 +258,10 @@
   color: var(--color-dark-text-muted);
 }
 
+.call-stage__icon--muted {
+  color: var(--color-alert);
+}
+
 .call-footer {
   display: flex;
   flex-direction: column;
