@@ -187,6 +187,19 @@ describe('SdkVonageService', () => {
       await expect(service.ensureUser('cust-1')).resolves.toBeUndefined();
     });
 
+    it('accepts a user that already exists when Vonage answers 400 duplicate-name', async () => {
+      const { client, service } = createService();
+      client.users.createUser.mockRejectedValue(
+        httpError(400, {
+          title: 'Bad Request.',
+          type: 'https://developer.nexmo.com/api/conversation#user:error:duplicate-name',
+          code: 'user:error:duplicate-name',
+        }),
+      );
+
+      await expect(service.ensureUser('cust-1')).resolves.toBeUndefined();
+    });
+
     it('fails for any other error', async () => {
       const { client, service } = createService();
       client.users.createUser.mockRejectedValue(httpError(401, { title: 'Unauthorized' }));
