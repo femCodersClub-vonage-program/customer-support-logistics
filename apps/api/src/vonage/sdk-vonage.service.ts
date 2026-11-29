@@ -45,6 +45,8 @@ const VERIFICATION_COMPLETED = 'completed';
 
 const INVALID_CODE_TYPE = '#invalid-code';
 
+const DUPLICATE_USER_CODE = 'user:error:duplicate-name';
+
 const CHECK_OUTCOME_BY_STATUS: Partial<Record<number, VerificationCheck['status']>> = {
   [HttpStatus.NOT_FOUND]: 'expired',
   [HttpStatus.GONE]: 'too_many_attempts',
@@ -246,7 +248,12 @@ export class SdkVonageService implements VonageService {
         await this.client.users.createUser({ name });
         return 'created';
       },
-      recover: ({ status }) => (status === HttpStatus.CONFLICT ? 'existing' : undefined),
+      recover: ({ status, type, code }) =>
+        status === HttpStatus.CONFLICT ||
+        code === DUPLICATE_USER_CODE ||
+        type?.endsWith(DUPLICATE_USER_CODE)
+          ? 'existing'
+          : undefined,
     });
   }
 
