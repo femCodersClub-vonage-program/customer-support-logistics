@@ -7,8 +7,8 @@ import { SessionProvider } from '../auth/session.tsx';
 
 import { renderWithIntl } from './render.tsx';
 
-import type { CurrentUser, IncidentDetail } from '@csl/contracts';
-import type { Locale, Order } from '@csl/shared-types';
+import type { CurrentUser, IncidentDetail, ListOrdersResponse } from '@csl/contracts';
+import type { Locale } from '@csl/shared-types';
 
 export const CUSTOMER: CurrentUser = {
   role: 'customer',
@@ -26,7 +26,7 @@ export const sessionOf = (user: CurrentUser | null) =>
     user === null ? apiError(401, 'UNAUTHORIZED') : HttpResponse.json(user),
   );
 
-export const ordersOf = (orders: Order[] = []) =>
+export const ordersOf = (orders: ListOrdersResponse['items'] = []) =>
   http.get(apiUrl('/orders'), () => HttpResponse.json({ items: orders }));
 
 const INCIDENT_ORDER_ID = '3c4d5e6f-0000-4000-8000-000000000001';
@@ -51,6 +51,7 @@ export const incidentDetailOf = (
     routeId: null,
     address: 'Calle Mayor 1, Madrid',
     status: 'delivered',
+    createdAt: '2026-11-20T09:30:00.000Z',
   },
   customer: { id: CUSTOMER.id, name: CUSTOMER.name, phone: '+34600000001', locale: 'en' },
   driver: null,

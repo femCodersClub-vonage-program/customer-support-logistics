@@ -132,16 +132,17 @@ Vonage is enabled by default. While it is enabled, the API refuses to start unle
 
 It is disabled when `VONAGE_ENABLED=false` or `NODE_ENV=test`. Then no variable is required and every `VonageService` method fails with `VonageDisabledError` without calling Vonage. `.env.example` disables it, so the API starts locally without a Vonage account. Variables that are set are still validated while Vonage is disabled.
 
-| Variable                  | What it is                                                                                    |
-| ------------------------- | --------------------------------------------------------------------------------------------- |
-| `VONAGE_ENABLED`          | `true` (default) or `false`                                                                   |
-| `VONAGE_API_KEY`          | API key, on the dashboard home page                                                           |
-| `VONAGE_API_SECRET`       | API secret, next to the key                                                                   |
-| `VONAGE_APPLICATION_ID`   | Id of the Vonage Application, used by Voice and Verify v2                                     |
-| `VONAGE_PRIVATE_KEY`      | Content of the application's private key (PEM). Line breaks can be written as `\n`            |
-| `VONAGE_VIRTUAL_NUMBER`   | The number we send SMS and call from, in E.164 (`+34600000000`)                               |
-| `VONAGE_SIGNATURE_SECRET` | Secret that signs the webhooks Vonage sends us ([#30])                                        |
-| `PUBLIC_URL`              | Public HTTPS URL of the API, which Vonage calls for webhooks. A tunnel such as ngrok in local |
+| Variable                  | What it is                                                                                               |
+| ------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `VONAGE_ENABLED`          | `true` (default) or `false`                                                                              |
+| `VONAGE_API_KEY`          | API key, on the dashboard home page                                                                      |
+| `VONAGE_API_SECRET`       | API secret, next to the key                                                                              |
+| `VONAGE_APPLICATION_ID`   | Id of the Vonage Application, used by Voice and Verify v2                                                |
+| `VONAGE_PRIVATE_KEY`      | Content of the application's private key (PEM). Line breaks can be written as `\n`                       |
+| `VONAGE_VIRTUAL_NUMBER`   | The number we send SMS and call from, in E.164 (`+34600000000`)                                          |
+| `VONAGE_VOICE_NUMBER`     | Optional separate E.164 number for outbound Voice calls (defaults to `VONAGE_VIRTUAL_NUMBER` when unset) |
+| `VONAGE_SIGNATURE_SECRET` | Secret that signs the webhooks Vonage sends us ([#30])                                                   |
+| `PUBLIC_URL`              | Public HTTPS URL of the API, which Vonage calls for webhooks. A tunnel such as ngrok in local            |
 
 ### Setting up a Vonage account for development
 
@@ -229,21 +230,23 @@ expect(vonage.callsTo('sendSms')).toEqual([
 
 The request and response schemas live in [`@csl/contracts`](../../packages/contracts) ([ADR 0007](../../docs/adr/0007-zod-schemas-as-runtime-contract.md)), so the API and its clients share one contract.
 
-| Method  | Path                                   | Who                    | What                                                                                   |
-| ------- | -------------------------------------- | ---------------------- | -------------------------------------------------------------------------------------- |
-| `POST`  | `/auth/agent/login`                    | anyone                 | Log an agent in and set the session cookie                                             |
-| `POST`  | `/auth/customer/start`                 | anyone                 | Start a customer login, by silent authentication or SMS                                |
-| `POST`  | `/auth/customer/sms`                   | anyone                 | Send the SMS now, when silent authentication failed                                    |
-| `POST`  | `/auth/customer/check`                 | anyone                 | Log a customer in with that code and set the session cookie                            |
-| `POST`  | `/auth/logout`                         | anyone                 | End the session and clear the cookie                                                   |
-| `GET`   | `/auth/me`                             | customer / agent       | The person behind the current session                                                  |
-| `POST`  | `/incidents`                           | customer               | Create an incident for one of their orders                                             |
-| `GET`   | `/incidents`                           | agent                  | CRM inbox, filtered and paginated                                                      |
-| `GET`   | `/incidents/:id`                       | customer (own) / agent | Detail with order, customer, driver, events and communications                         |
-| `PATCH` | `/incidents/:id/status`                | agent                  | Change the status through the state machine                                            |
-| `POST`  | `/incidents/:id/mediation`             | agent                  | Start the mediation and call the driver ([details](../../docs/architecture/vonage.md)) |
-| `POST`  | `/incidents/:id/mediation/driver-call` | agent                  | Call the driver again during the mediation                                             |
-| `GET`   | `/orders`                              | customer               | The customer's orders                                                                  |
+| Method  | Path                                                        | Who                    | What                                                                                      |
+| ------- | ----------------------------------------------------------- | ---------------------- | ----------------------------------------------------------------------------------------- |
+| `POST`  | `/auth/agent/login`                                         | anyone                 | Log an agent in and set the session cookie                                                |
+| `POST`  | `/auth/customer/start`                                      | anyone                 | Start a customer login, by silent authentication or SMS                                   |
+| `POST`  | `/auth/customer/sms`                                        | anyone                 | Send the SMS now, when silent authentication failed                                       |
+| `POST`  | `/auth/customer/check`                                      | anyone                 | Log a customer in with that code and set the session cookie                               |
+| `POST`  | `/auth/logout`                                              | anyone                 | End the session and clear the cookie                                                      |
+| `GET`   | `/auth/me`                                                  | customer / agent       | The person behind the current session                                                     |
+| `POST`  | `/incidents`                                                | customer               | Create an incident for one of their orders                                                |
+| `GET`   | `/incidents`                                                | agent                  | CRM inbox, filtered and paginated                                                         |
+| `GET`   | `/incidents/:id`                                            | customer (own) / agent | Detail with order, customer, driver, events and communications                            |
+| `PATCH` | `/incidents/:id/status`                                     | agent                  | Change the status through the state machine                                               |
+| `POST`  | `/incidents/:id/mediation`                                  | agent                  | Start the mediation and call the driver ([details](../../docs/architecture/vonage.md))    |
+| `POST`  | `/incidents/:id/mediation/driver-call`                      | agent                  | Call the driver again during the mediation                                                |
+| `POST`  | `/incidents/:id/mediation/end`                              | agent                  | End the call for everyone ([details](../../docs/architecture/vonage.md))                  |
+| `POST`  | `/incidents/:id/mediation/participants/:participant/remove` | agent                  | Remove the customer or the driver for good ([details](../../docs/architecture/vonage.md)) |
+| `GET`   | `/orders`                                                   | customer               | The customer's orders                                                                     |
 
 ### Listing incidents
 

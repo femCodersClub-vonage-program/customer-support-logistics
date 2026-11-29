@@ -87,6 +87,16 @@ export function InCall({ state, onToggleMute, onHangUp }: InCallProps) {
               {state.muted ? t('inCallParticipants.micMuted') : t('inCallParticipants.micActive')}
             </p>
           </div>
+          {state.muted ? (
+            <MicOff
+              size={18}
+              strokeWidth={2}
+              className="call-stage__icon call-stage__icon--muted"
+              aria-hidden="true"
+            />
+          ) : (
+            <Mic size={18} strokeWidth={2} className="call-stage__indicator" aria-hidden="true" />
+          )}
         </li>
       </ul>
 

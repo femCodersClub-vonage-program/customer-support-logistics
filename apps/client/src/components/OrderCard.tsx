@@ -1,6 +1,6 @@
 import { AlertCircle, CheckCircle2, Clock, MapPin, Truck } from 'lucide-react';
 import { Link } from 'react-router';
-import { useTranslations } from 'use-intl';
+import { useFormatter, useTranslations } from 'use-intl';
 
 import '../orders/orders.css';
 
@@ -9,7 +9,7 @@ import type { ReactNode } from 'react';
 
 interface OrderCardProps {
   order: Order;
-  incidentId?: string;
+  incidentId?: string | null;
 }
 
 const statusIcons: Record<Order['status'], ReactNode> = {
@@ -19,8 +19,15 @@ const statusIcons: Record<Order['status'], ReactNode> = {
   failed: <AlertCircle size={15} strokeWidth={2.2} aria-hidden="true" />,
 };
 
+const orderDateFormat = {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+} as const;
+
 export function OrderCard({ order, incidentId }: OrderCardProps) {
   const t = useTranslations('orders');
+  const format = useFormatter();
 
   return (
     <article className="order-card">
@@ -33,6 +40,10 @@ export function OrderCard({ order, incidentId }: OrderCardProps) {
           <span>{t(`statuses.${order.status}`)}</span>
         </p>
       </div>
+
+      <time className="order-card__date" dateTime={order.createdAt}>
+        {format.dateTime(new Date(order.createdAt), orderDateFormat)}
+      </time>
 
       <p className="order-card__details">
         <MapPin size={16} strokeWidth={2} className="order-card__details-icon" aria-hidden="true" />

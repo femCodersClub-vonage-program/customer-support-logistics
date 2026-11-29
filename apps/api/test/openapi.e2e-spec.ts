@@ -51,6 +51,8 @@ describe('OpenAPI (e2e)', () => {
       '/incidents/{id}/notify-driver/again',
       '/incidents/{id}/mediation',
       '/incidents/{id}/mediation/driver-call',
+      '/incidents/{id}/mediation/end',
+      '/incidents/{id}/mediation/participants/{participant}/remove',
       '/orders',
       '/vonage/client-token',
     ]);
@@ -69,5 +71,6 @@ describe('OpenAPI (e2e)', () => {
     expect(document.components.schemas).toHaveProperty('StartMediationResponse');
     expect(document.components.schemas).toHaveProperty('ClientTokenResponse');
     expect(document.components.schemas).toHaveProperty('IncidentStreamEvent');
+    expect(document.components.schemas).toHaveProperty('OrderListItem');
   });
 });
