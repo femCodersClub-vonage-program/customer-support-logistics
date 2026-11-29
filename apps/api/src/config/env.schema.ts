@@ -68,6 +68,10 @@ const baseEnvSchema = z.object({
     })
     .optional(),
   VONAGE_VIRTUAL_NUMBER: z.e164().optional(),
+  VONAGE_VOICE_NUMBER: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.e164().optional(),
+  ),
   VONAGE_SIGNATURE_SECRET: z.string().min(1).optional(),
   DEV_VERIFY_CODE: z.preprocess(
     (value) => (value === '' ? undefined : value),
