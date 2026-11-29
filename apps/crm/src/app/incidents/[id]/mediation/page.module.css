@@ -109,7 +109,7 @@
 
 .participantCardActive {
   border: 1.5px solid var(--color-primary);
-  box-shadow: 0 0 0 3px rgb(135 30 255 / 10%);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 10%, transparent);
 }
 
 .participantHeader {
