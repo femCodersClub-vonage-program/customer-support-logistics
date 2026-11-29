@@ -297,6 +297,33 @@ describe('validateEnv', () => {
         }),
       ).toThrow(/VONAGE_VIRTUAL_NUMBER/);
     });
+
+    it('accepts an optional VONAGE_VOICE_NUMBER, treats empty as unset, and validates E.164', () => {
+      expect(
+        validateEnv({
+          DATABASE_URL,
+          ...STORAGE_ENV,
+          ...VONAGE_ENV,
+          VONAGE_VOICE_NUMBER: '+447700900000',
+        }).VONAGE_VOICE_NUMBER,
+      ).toBe('+447700900000');
+      expect(
+        validateEnv({
+          DATABASE_URL,
+          ...STORAGE_ENV,
+          ...VONAGE_ENV,
+          VONAGE_VOICE_NUMBER: '',
+        }).VONAGE_VOICE_NUMBER,
+      ).toBeUndefined();
+      expect(() =>
+        validateEnv({
+          DATABASE_URL,
+          ...STORAGE_ENV,
+          ...VONAGE_ENV,
+          VONAGE_VOICE_NUMBER: '447700900000',
+        }),
+      ).toThrow(/VONAGE_VOICE_NUMBER/);
+    });
   });
 });
 

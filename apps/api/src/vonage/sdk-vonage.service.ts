@@ -71,6 +71,7 @@ export class SdkVonageService implements VonageService {
     private readonly signClientToken: ClientTokenSigner,
     private readonly timeoutMs = VONAGE_TIMEOUT_MS,
     private readonly retryDelayMs = NEXT_WORKFLOW_RETRY_MS,
+    private readonly voiceNumber = virtualNumber,
   ) {}
 
   async sendSms(to: string, text: string): Promise<SentSms> {
@@ -98,7 +99,7 @@ export class SdkVonageService implements VonageService {
       request: async () => {
         const { uuid } = await this.client.voice.createOutboundCall({
           to: [{ type: 'phone', number: toVonageNumber(to) }],
-          from: { type: 'phone', number: toVonageNumber(this.virtualNumber) },
+          from: { type: 'phone', number: toVonageNumber(this.voiceNumber) },
           ncco,
         });
 
