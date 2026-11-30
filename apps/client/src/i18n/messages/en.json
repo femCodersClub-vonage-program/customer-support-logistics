@@ -226,7 +226,7 @@
     },
     "duration": "Duration",
     "privacy": "Protected call · hidden numbers",
-    "evidenceNote": "The agent can see your photos and video during the call.",
+    "evidenceNote": "The agent can already see the photos and videos you uploaded with your incident.",
     "inCallParticipants": {
       "support": "Support",
       "supportRole": "Support agent",
