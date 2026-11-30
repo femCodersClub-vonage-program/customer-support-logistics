@@ -243,11 +243,7 @@
       "errors": {
         "microphoneDenied": "The microphone is blocked.",
         "microphoneUnavailable": "No microphone was found, or another app is using it. Check it and try again.",
-<<<<<<< ours
-        "notAvailable": "The call isn't available. The mediation may not have started, or it has already ended.",
-=======
         "notAvailable": "The call isn't available. It may not have started yet, or it may have been ended for everyone. Reload the page and try again.",
->>>>>>> theirs
         "noConnection": "There is no connection. Check it and try again.",
         "sessionExpired": "The call session has expired. Join again to continue.",
         "generic": "Something went wrong. Try again in a moment."
