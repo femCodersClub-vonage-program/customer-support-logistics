@@ -2,6 +2,7 @@ import type { HangupReason, LegStatus, SessionErrorReason } from '@vonage/client
 
 export interface CallClientEvents {
   legStatusUpdate: (callId: string, legId: string, status: LegStatus) => void;
+  memberJoined: (userName: string) => void;
   callHangup: (callId: string, quality: unknown, reason: HangupReason) => void;
   callMediaReconnecting: (callId: string) => void;
   callMediaReconnection: (callId: string) => void;
@@ -41,7 +42,25 @@ export const loadVonageClient: CallClientLoader = async () => {
     hangup: (callId) => client.hangup(callId),
     mute: (callId) => client.mute(callId),
     unmute: (callId) => client.unmute(callId),
-    on: (event, callback) => on(event, callback),
-    off: (event, listener) => off(event, listener),
+    on: (event, callback) => {
+      if (event !== 'memberJoined') {
+        return on(event, callback);
+      }
+
+      const forward = callback as CallClientEvents['memberJoined'];
+
+      return on('conversationEvent', (conversationEvent: unknown) => {
+        const { kind, body } = conversationEvent as {
+          kind?: string;
+          body?: { user?: { name?: string } };
+        };
+        const userName = body?.user?.name;
+
+        if (kind === 'member:joined' && userName !== undefined) {
+          forward(userName);
+        }
+      });
+    },
+    off: (event, listener) => off(event === 'memberJoined' ? 'conversationEvent' : event, listener),
   };
 };
