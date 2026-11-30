@@ -1,9 +1,10 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   endMediationCall,
   removeMediationParticipant,
+  startMediation,
 } from '../app/incidents/[id]/mediation/actions';
 import { api } from '../lib/api';
 import { IDLE_STATE } from '../lib/mediation';
@@ -16,6 +17,7 @@ import { MediationCall } from './MediationCall';
 vi.mock('../app/incidents/[id]/mediation/actions', () => ({
   endMediationCall: vi.fn(),
   removeMediationParticipant: vi.fn(),
+  startMediation: vi.fn(),
 }));
 
 vi.mock('../lib/api', () => ({
@@ -26,7 +28,7 @@ const OWN = 'agent-1';
 const CUSTOMER = 'cust-9';
 const DRIVER = 'PSTN-abc';
 
-async function connectedCall(locale: 'en' | 'es' = 'en') {
+async function connectedCall(locale: 'en' | 'es' = 'en', callEnded = false) {
   const fake = createFakeCallClient();
   const loadClient = vi.fn(async () => fake.client);
   const requestMic = vi.fn(async () => 'granted' as const);
@@ -36,6 +38,7 @@ async function connectedCall(locale: 'en' | 'es' = 'en') {
       incidentId={INCIDENT_ID}
       customerName="Lucía Pérez"
       driverName="Marc Soler"
+      callEnded={callEnded}
       loadClient={loadClient}
       requestMic={requestMic}
     />,
@@ -72,11 +75,17 @@ describe('call controls', () => {
       });
     vi.mocked(endMediationCall).mockReset().mockResolvedValue(IDLE_STATE);
     vi.mocked(removeMediationParticipant).mockReset().mockResolvedValue(IDLE_STATE);
+    vi.mocked(startMediation).mockReset().mockResolvedValue(IDLE_STATE);
   });
 
   it('only offers to end the call for everyone before joining', () => {
     renderWithIntl(
-      <MediationCall incidentId={INCIDENT_ID} customerName="Lucía Pérez" driverName={null} />,
+      <MediationCall
+        incidentId={INCIDENT_ID}
+        customerName="Lucía Pérez"
+        driverName={null}
+        callEnded={false}
+      />,
     );
 
     expect(screen.queryByRole('button', { name: 'Mute microphone' })).not.toBeInTheDocument();
@@ -225,6 +234,44 @@ describe('call controls', () => {
       expect(client.hangup).toHaveBeenCalledWith('call-1');
     });
 
+    it('keeps the focus in the dialog while it works', async () => {
+      let finish!: () => void;
+
+      vi.mocked(endMediationCall).mockReturnValue(
+        new Promise((done) => {
+          finish = () => done(IDLE_STATE);
+        }),
+      );
+      await connectedCall();
+
+      fireEvent.click(screen.getByRole('button', { name: 'End call for everyone' }));
+      const dialog = screen.getByRole('alertdialog');
+      const confirm = within(dialog).getByRole('button', { name: 'End call for everyone' });
+      const cancel = within(dialog).getByRole('button', { name: 'Cancel' });
+
+      confirm.focus();
+      fireEvent.click(confirm);
+      await waitFor(() => expect(endMediationCall).toHaveBeenCalledTimes(1));
+
+      await waitFor(() => expect(confirm).toHaveAttribute('aria-disabled', 'true'));
+      expect(confirm).toHaveFocus();
+
+      fireEvent.click(confirm);
+      fireEvent.click(cancel);
+      fireEvent.keyDown(dialog, { key: 'Escape' });
+      expect(endMediationCall).toHaveBeenCalledTimes(1);
+      expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+
+      fireEvent.keyDown(dialog, { key: 'Tab' });
+      expect(dialog).toContainElement(document.activeElement as HTMLElement);
+      expect(cancel).toHaveFocus();
+
+      await act(async () => {
+        finish();
+      });
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+    });
+
     it('shows the error and keeps the call when Vonage fails', async () => {
       vi.mocked(endMediationCall).mockResolvedValue({ error: 'BAD_GATEWAY' });
       await connectedCall();
@@ -309,6 +356,85 @@ describe('call controls', () => {
 
       expect(await screen.findByRole('alert')).toHaveTextContent("This can't be done right now");
       expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+    });
+  });
+
+  describe('joining again after ending for everyone', () => {
+    async function endForEveryone() {
+      const call = await connectedCall();
+
+      fireEvent.click(screen.getByRole('button', { name: 'End call for everyone' }));
+      fireEvent.click(
+        within(screen.getByRole('alertdialog')).getByRole('button', {
+          name: 'End call for everyone',
+        }),
+      );
+      await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Call ended'));
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: 'Reopen the call and join' })).toBeEnabled(),
+      );
+
+      return call;
+    }
+
+    it('reopens the mediation before joining', async () => {
+      const { client } = await endForEveryone();
+
+      expect(screen.getByText(/ended for everyone/i)).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Reopen the call and join' }));
+
+      await waitFor(() => expect(startMediation).toHaveBeenCalledWith(INCIDENT_ID));
+      await waitFor(() => expect(client.serverCall).toHaveBeenCalledTimes(2));
+      expect(vi.mocked(startMediation).mock.invocationCallOrder[0]).toBeLessThan(
+        client.serverCall.mock.invocationCallOrder[1] ?? 0,
+      );
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: /In the call|Joining/ })).toBeInTheDocument(),
+      );
+      expect(screen.queryByText(/ended for everyone/i)).not.toBeInTheDocument();
+    });
+
+    it('does not join when the mediation cannot be reopened', async () => {
+      const { client } = await endForEveryone();
+
+      vi.mocked(startMediation).mockResolvedValue({ error: 'BAD_GATEWAY' });
+      fireEvent.click(screen.getByRole('button', { name: 'Reopen the call and join' }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent("Vonage couldn't place the call");
+      expect(client.serverCall).toHaveBeenCalledTimes(1);
+      expect(screen.getByRole('button', { name: 'Reopen the call and join' })).toBeEnabled();
+    });
+
+    it('also reopens when the page loads with the call already ended', async () => {
+      const fake = createFakeCallClient();
+
+      renderWithIntl(
+        <MediationCall
+          incidentId={INCIDENT_ID}
+          customerName="Lucía Pérez"
+          driverName="Marc Soler"
+          callEnded
+          loadClient={async () => fake.client}
+          requestMic={async () => 'granted'}
+        />,
+      );
+
+      expect(screen.getByText(/ended for everyone/i)).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Reopen the call and join' }));
+
+      await waitFor(() => expect(startMediation).toHaveBeenCalledWith(INCIDENT_ID));
+      await waitFor(() => expect(fake.client.serverCall).toHaveBeenCalled());
+    });
+
+    it('joins directly when the call was not ended for everyone', async () => {
+      await connectedCall();
+      fireEvent.click(screen.getByRole('button', { name: 'Leave the call' }));
+      await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Call ended'));
+
+      expect(screen.getByRole('button', { name: 'Join again' })).toBeEnabled();
+      expect(startMediation).not.toHaveBeenCalled();
     });
   });
 

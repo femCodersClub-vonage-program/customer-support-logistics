@@ -243,7 +243,7 @@
       "errors": {
         "microphoneDenied": "El micrófono está bloqueado.",
         "microphoneUnavailable": "No se encontró ningún micrófono o lo está usando otra aplicación. Revísalo e inténtalo de nuevo.",
-        "notAvailable": "La llamada no está disponible. Puede que la mediación no haya empezado o que ya haya terminado.",
+        "notAvailable": "La llamada no está disponible. Puede que aún no haya empezado o que se haya terminado para todos. Recarga la página e inténtalo de nuevo.",
         "noConnection": "No hay conexión. Revísala e inténtalo de nuevo.",
         "sessionExpired": "La sesión de la llamada ha caducado. Únete de nuevo para continuar.",
         "generic": "Algo ha salido mal. Inténtalo de nuevo en un momento."
@@ -308,7 +308,9 @@
           "body": "{name} se desconectará de la llamada. Los demás siguen en ella.",
           "confirm": "Quitar"
         }
-      }
+      },
+      "reopen": "Reabrir la llamada y unirme",
+      "endedForAll": "La llamada se terminó para todos. Al unirte de nuevo se reabre la mediación y se vuelve a llamar al conductor."
     },
     "outcome": {
       "title": "Cerrar la mediación",

@@ -154,7 +154,7 @@
 
 .participantCard[data-state='connected'] {
   border: 1.5px solid var(--color-primary);
-  box-shadow: 0 0 0 3px rgb(135 30 255 / 10%);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 10%, transparent);
 }
 
 .participantHeader {
@@ -293,12 +293,18 @@
   color: var(--color-surface);
 }
 
-.dangerButton:hover:not(:disabled) {
+.dialog:focus {
+  outline: none;
+}
+
+.dangerButton:hover:not(:disabled):not([aria-disabled='true']) {
   background-color: var(--color-alert-hover);
 }
 
 .secondaryButton:disabled,
-.dangerButton:disabled {
+.dangerButton:disabled,
+.secondaryButton[aria-disabled='true'],
+.dangerButton[aria-disabled='true'] {
   opacity: 0.6;
   cursor: not-allowed;
 }

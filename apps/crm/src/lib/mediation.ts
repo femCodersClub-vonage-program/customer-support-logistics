@@ -46,6 +46,15 @@ export function latestDriverReply(events: readonly IncidentEvent[]) {
   return events.findLast((event) => event.actor === 'driver' && event.reason !== null);
 }
 
+// After "End call for everyone" nobody can join the conversation again until the mediation is
+// started again, which adds `mediation_reopened`.
+export function isCallEndedForEveryone(events: readonly IncidentEvent[]): boolean {
+  const count = (kind: IncidentEvent['kind']) =>
+    events.filter((event) => event.kind === kind).length;
+
+  return count('mediation_call_ended') > count('mediation_reopened');
+}
+
 export function isDriverReplyReason(value: string | null): value is DriverReplyReason {
   return DRIVER_REPLY_REASONS.includes(value as DriverReplyReason);
 }

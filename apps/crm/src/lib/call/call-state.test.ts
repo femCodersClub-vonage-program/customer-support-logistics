@@ -52,6 +52,17 @@ describe('callReducer', () => {
     expect(callReducer(callReducer(muted, { type: 'ended' }), { type: 'join' }).muted).toBe(false);
   });
 
+  it("is connected when the agent's own member joins, without the leg being answered", () => {
+    expect(run({ type: 'join' }, { type: 'joined', at: 1_000 }).status).toBe('connected');
+  });
+
+  it('ignores the own member joining when the call is not starting', () => {
+    expect(run({ type: 'joined', at: 1_000 }).status).toBe('idle');
+    expect(run({ type: 'join' }, { type: 'ended' }, { type: 'joined', at: 1_000 }).status).toBe(
+      'ended',
+    );
+  });
+
   it('goes to reconnecting and back only from connected', () => {
     const connected = run({ type: 'join' }, { type: 'leg', status: 'ANSWERED', at: 1_000 });
 
@@ -63,13 +74,42 @@ describe('callReducer', () => {
   });
 
   it.each(['COMPLETED', 'FAILED', 'BUSY', 'TIMEOUT', 'CANCELLED', 'REJECTED'] as const)(
-    'ends when the leg is %s',
+    'ends when the connected leg is %s',
     (status) => {
-      expect(run({ type: 'join' }, { type: 'leg', status, at: 1_000 }).status).toBe('ended');
+      expect(
+        run(
+          { type: 'join' },
+          { type: 'leg', status: 'ANSWERED', at: 1_000 },
+          { type: 'leg', status, at: 2_000 },
+        ).status,
+      ).toBe('ended');
     },
   );
 
-  it('ends when the call is hung up', () => {
+  it.each(['COMPLETED', 'FAILED', 'BUSY', 'TIMEOUT', 'CANCELLED', 'REJECTED'] as const)(
+    'is not available when the leg is %s without ever being answered',
+    (status) => {
+      expect(run({ type: 'join' }, { type: 'leg', status, at: 1_000 })).toMatchObject({
+        status: 'failed',
+        failure: 'not_available',
+      });
+    },
+  );
+
+  it('is not available when the call is dropped before it was connected', () => {
+    expect(run({ type: 'join' }, { type: 'dropped' })).toMatchObject({
+      status: 'failed',
+      failure: 'not_available',
+    });
+  });
+
+  it('ends when a connected call is dropped', () => {
+    expect(run({ type: 'join' }, { type: 'joined', at: 1_000 }, { type: 'dropped' }).status).toBe(
+      'ended',
+    );
+  });
+
+  it('ends, not fails, when the agent leaves before it was connected', () => {
     expect(run({ type: 'join' }, { type: 'ended' }).status).toBe('ended');
   });
 

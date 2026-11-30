@@ -83,6 +83,9 @@ export function useMediationCall(
   );
   const connectionRef = useRef<Connection | null>(null);
   const callIdRef = useRef<string | null>(null);
+  // Counts the attempts to join. Whatever changes it (leaving the page, leaving the call, or a new
+  // attempt) makes the one still waiting for the token, the SDK or the call stop where it is.
+  const attemptRef = useRef(0);
   const statusRef = useRef(call.status);
   const mutedRef = useRef(call.muted);
 
@@ -115,6 +118,12 @@ export function useMediationCall(
 
   const applyMemberEvent = useCallback(({ kind, userName }: MemberEvent, ownUserName: string) => {
     dispatchParticipants({ type: 'event', kind, userName, ownUserName });
+
+    // The agent's own member joining means they are in the call, even if the SDK never sends
+    // the `ANSWERED` status of their leg.
+    if (kind === 'member:joined' && userName === ownUserName) {
+      dispatchCall({ type: 'joined', at: Date.now() });
+    }
   }, []);
 
   // Once the agent is in the conversation, find which one it is, so that the events of any
@@ -128,37 +137,43 @@ export function useMediationCall(
 
       connection.syncStarted = true;
 
+      let conversationId: string | null;
+
       try {
-        const conversationId = await connection.client.getConversationId(incidentId);
+        conversationId = await connection.client.getConversationId(incidentId);
+      } catch {
+        // Without the id, the events of any conversation are accepted, and the live events alone
+        // keep the panel working.
+        conversationId = null;
+      }
 
-        if (connection.closed) {
-          return;
+      if (connection.closed) {
+        return;
+      }
+
+      connection.conversationId = conversationId;
+
+      for (const event of connection.pendingEvents) {
+        if (conversationId === null || event.conversationId === conversationId) {
+          applyMemberEvent(event, connection.userName);
         }
+      }
 
-        connection.conversationId = conversationId;
+      connection.pendingEvents = [];
 
-        for (const event of connection.pendingEvents) {
-          if (event.conversationId === conversationId) {
-            applyMemberEvent(event, connection.userName);
-          }
-        }
+      if (conversationId === null) {
+        return;
+      }
 
-        connection.pendingEvents = [];
-
+      // A failure here does not make the id any less valid: only who was there before is lost.
+      try {
         const members = await connection.client.getMembers(conversationId);
 
         if (!connection.closed) {
           dispatchParticipants({ type: 'snapshot', members, ownUserName: connection.userName });
         }
       } catch {
-        // The panel keeps working from the live events alone.
-        connection.conversationId = null;
-
-        for (const event of connection.pendingEvents) {
-          applyMemberEvent(event, connection.userName);
-        }
-
-        connection.pendingEvents = [];
+        return;
       }
     },
     [applyMemberEvent, incidentId],
@@ -188,7 +203,7 @@ export function useMediationCall(
           'callHangup',
           client.on('callHangup', (id) => {
             if (isOurs(id)) {
-              dispatchCall({ type: 'ended' });
+              dispatchCall({ type: 'dropped' });
             }
           }),
         ],
@@ -255,11 +270,18 @@ export function useMediationCall(
       return;
     }
 
+    const attempt = ++attemptRef.current;
+    const stale = () => attemptRef.current !== attempt;
+
     dispatchCall({ type: 'join' });
     dispatchParticipants({ type: 'reset' });
     callIdRef.current = null;
 
     const microphone = await requestMic();
+
+    if (stale()) {
+      return;
+    }
 
     if (microphone !== 'granted') {
       dispatchCall({
@@ -277,6 +299,10 @@ export function useMediationCall(
         loadClient(),
       ]);
 
+      if (stale()) {
+        return;
+      }
+
       connection = {
         client,
         userName: token.userName,
@@ -290,18 +316,33 @@ export function useMediationCall(
       connectionRef.current = connection;
 
       await client.createSession(token.token);
+
+      if (stale()) {
+        close(connection);
+        return;
+      }
+
       listen(connection);
       scheduleRefresh(connection, token.expiresAt);
 
       const callId = await client.serverCall({ incidentId });
 
+      if (stale()) {
+        // The agent left while the call was being placed: hang up the leg that was just created.
+        await client.hangup(callId).catch(() => undefined);
+        close(connection);
+        return;
+      }
+
       callIdRef.current = callId;
       dispatchCall({ type: 'placed', callId });
     } catch (error) {
-      dispatchCall({ type: 'failed', failure: toFailure(error) });
-
       if (connection !== null) {
         close(connection);
+      }
+
+      if (!stale()) {
+        dispatchCall({ type: 'failed', failure: toFailure(error) });
       }
     }
   }, [incidentId, listen, loadClient, requestMic, scheduleRefresh]);
@@ -344,14 +385,18 @@ export function useMediationCall(
 
   useEffect(
     () => () => {
+      attemptRef.current += 1;
+
       const connection = connectionRef.current;
       const callId = callIdRef.current;
 
-      if (connection === null) {
+      // Without a call id, join() is still placing the call: it sees that it is stale and hangs
+      // up and closes by itself, once it knows which call it created.
+      if (connection === null || callId === null) {
         return;
       }
 
-      if (callId !== null && isCallActive(statusRef.current)) {
+      if (isCallActive(statusRef.current)) {
         connection.client.hangup(callId).catch(() => undefined);
       }
 

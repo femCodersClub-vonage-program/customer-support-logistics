@@ -10,7 +10,11 @@ import { MediationCall } from '../../../../components/MediationCall';
 import { MediationOutcomeForm } from '../../../../components/MediationOutcomeForm';
 import { StatusBadge } from '../../../../components/StatusBadge';
 import { serverApi } from '../../../../lib/api.server';
-import { latestDriverCall, latestDriverReply } from '../../../../lib/mediation';
+import {
+  isCallEndedForEveryone,
+  latestDriverCall,
+  latestDriverReply,
+} from '../../../../lib/mediation';
 import { shortId } from '../../../../lib/short-id';
 
 import styles from './page.module.css';
@@ -120,6 +124,7 @@ export default async function MediationPage({ params }: MediationPageProps) {
               incidentId={incident.id}
               customerName={incident.customer.name}
               driverName={incident.driver?.name ?? null}
+              callEnded={isCallEndedForEveryone(incident.events)}
             />
           ) : (
             <section className={styles.participants} aria-label={t('participants.title')}>

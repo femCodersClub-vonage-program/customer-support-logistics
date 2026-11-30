@@ -19,7 +19,8 @@ interface ConfirmDialogProps {
 const FOCUSABLE =
   'button:not(:disabled), [href], input:not(:disabled), [tabindex]:not([tabindex="-1"])';
 
-// A modal confirmation. Focus goes to "Cancel" when it opens, because the action is destructive,
+// A modal confirmation. The buttons use aria-disabled while it works, not disabled, so the focused
+// one keeps the focus and the Tab trap and Escape go on working. Focus goes to "Cancel" when it opens, because the action is destructive,
 // stays inside while it is open, and goes back to what had it before when it closes.
 export function ConfirmDialog({
   title,
@@ -83,6 +84,7 @@ export function ConfirmDialog({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
+        tabIndex={-1}
         className={styles.dialog}
         onKeyDown={onKeyDown}
       >
@@ -97,16 +99,24 @@ export function ConfirmDialog({
             ref={cancelRef}
             type="button"
             className={styles.secondaryButton}
-            disabled={pending}
-            onClick={onCancel}
+            aria-disabled={pending}
+            onClick={() => {
+              if (!pending) {
+                onCancel();
+              }
+            }}
           >
             {cancelLabel}
           </button>
           <button
             type="button"
             className={styles.dangerButton}
-            disabled={pending}
-            onClick={onConfirm}
+            aria-disabled={pending}
+            onClick={() => {
+              if (!pending) {
+                onConfirm();
+              }
+            }}
           >
             {confirmLabel}
           </button>

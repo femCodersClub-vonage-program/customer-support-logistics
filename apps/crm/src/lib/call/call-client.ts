@@ -47,7 +47,11 @@ export type CallClientLoader = () => Promise<CallClient>;
 
 const MEMBER_EVENT_KINDS: readonly string[] = ['member:invited', 'member:joined', 'member:left'];
 
-const MEMBER_SNAPSHOT_STATES: readonly string[] = ['INVITED', 'JOINED', 'LEFT'];
+const STATE_BY_KIND: Record<MemberEventKind, MemberSnapshotState> = {
+  'member:invited': 'INVITED',
+  'member:joined': 'JOINED',
+  'member:left': 'LEFT',
+};
 
 export function conversationName(incidentId: string): string {
   return `inc-${incidentId}`;
@@ -73,15 +77,25 @@ export const loadVonageClient: CallClientLoader = async () => {
     getConversationId: async (incidentId) =>
       (await client.getConversation(conversationName(incidentId))).id,
     getMembers: async (conversationId) => {
-      const page = await client.getConversationMembers(conversationId, { pageSize: 100 });
+      // The state of each member is the last member event of the conversation. It is read from
+      // the events, not from the members: a member also carries the phone number of the driver,
+      // which the token of the agent is not allowed to list and which must never reach the screen.
+      const page = await client.getConversationEvents(conversationId, {
+        pageSize: 100,
+        order: 'asc',
+      });
+      const states = new Map<string, MemberSnapshotState>();
 
-      // Only the user name and the state are read: a member also carries the phone number of
-      // the driver, which must never reach the screen.
-      return page.members.flatMap(({ user, state }) =>
-        user !== null && user !== undefined && MEMBER_SNAPSHOT_STATES.includes(state)
-          ? [{ userName: user.name, state: state as MemberSnapshotState }]
-          : [],
-      );
+      for (const event of page.events) {
+        const { kind, body } = event as { kind: string; body?: { user?: { name?: string } } };
+        const userName = body?.user?.name;
+
+        if (userName !== undefined && MEMBER_EVENT_KINDS.includes(kind)) {
+          states.set(userName, STATE_BY_KIND[kind as MemberEventKind]);
+        }
+      }
+
+      return Array.from(states, ([userName, state]) => ({ userName, state }));
     },
     on: (event, callback) => {
       if (event !== 'memberEvent') {

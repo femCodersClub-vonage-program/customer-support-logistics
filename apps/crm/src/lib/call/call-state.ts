@@ -22,6 +22,8 @@ export type CallAction =
   | { type: 'join' }
   | { type: 'placed'; callId: string }
   | { type: 'leg'; status: LegStatus; at: number }
+  | { type: 'joined'; at: number }
+  | { type: 'dropped' }
   | { type: 'muted'; muted: boolean }
   | { type: 'reconnecting' }
   | { type: 'reconnected' }
@@ -51,6 +53,13 @@ export function isCallActive(status: CallStatus): boolean {
   return ACTIVE_STATUSES.includes(status);
 }
 
+// A call that ends before it was ever connected did not fail by itself: the conversation does not
+// accept the agent, for example because the call was ended for everyone. Saying "ended" would
+// offer "Join again" in a loop with no explanation.
+function unavailable(state: CallState): CallState {
+  return { ...state, status: 'failed', failure: 'not_available' };
+}
+
 export function callReducer(state: CallState, action: CallAction): CallState {
   if (action.type === 'join') {
     return isCallActive(state.status) ? state : { ...initialCallState, status: 'connecting' };
@@ -68,7 +77,17 @@ export function callReducer(state: CallState, action: CallAction): CallState {
         return { ...state, status: 'connected', connectedAt: state.connectedAt ?? action.at };
       }
 
-      return ENDED_LEG_STATUSES.includes(action.status) ? { ...state, status: 'ended' } : state;
+      if (!ENDED_LEG_STATUSES.includes(action.status)) {
+        return state;
+      }
+
+      return state.status === 'connecting' ? unavailable(state) : { ...state, status: 'ended' };
+    case 'joined':
+      return state.status === 'connecting'
+        ? { ...state, status: 'connected', connectedAt: state.connectedAt ?? action.at }
+        : state;
+    case 'dropped':
+      return state.status === 'connecting' ? unavailable(state) : { ...state, status: 'ended' };
     case 'muted':
       return { ...state, muted: action.muted };
     case 'reconnecting':
