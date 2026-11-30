@@ -10,6 +10,7 @@ import {
   apiUrl,
   incidentDetailOf,
   incidentOf,
+  ordersOf,
   renderApp,
   sessionOf,
 } from '../test/app.tsx';
@@ -91,7 +92,7 @@ const server = setupServer();
 
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 beforeEach(() => {
-  server.use(sessionOf(CUSTOMER), evidenceOf([evidenceDownload]));
+  server.use(sessionOf(CUSTOMER), ordersOf(), evidenceOf([evidenceDownload]));
 });
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());

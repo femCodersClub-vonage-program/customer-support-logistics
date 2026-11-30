@@ -3,7 +3,16 @@ import { HttpResponse, http } from 'msw';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 
-import { CUSTOMER, apiError, apiUrl, ordersOf, renderApp, sessionOf } from '../test/app.tsx';
+import {
+  CUSTOMER,
+  apiError,
+  apiUrl,
+  incidentDetailOf,
+  incidentOf,
+  ordersOf,
+  renderApp,
+  sessionOf,
+} from '../test/app.tsx';
 
 import type { ListOrdersResponse } from '@csl/contracts';
 
@@ -74,7 +83,7 @@ describe('OrdersPage', () => {
   it('links to the open incident when the order has one', async () => {
     const incidentId = '22222222-2222-4222-8222-222222222222';
 
-    server.use(ordersOf([{ ...order, incidentId }]));
+    server.use(ordersOf([{ ...order, incidentId }]), incidentOf(incidentDetailOf(incidentId)));
 
     renderApp('/orders');
 

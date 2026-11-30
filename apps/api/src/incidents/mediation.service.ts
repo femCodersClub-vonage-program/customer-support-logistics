@@ -264,6 +264,20 @@ export class MediationService implements OnModuleInit {
     });
   }
 
+  async inviteCustomer(tx: DatabaseTransaction, incidentId: string): Promise<void> {
+    const locked = await this.findLockedIncident(tx, incidentId);
+
+    if (locked === null || locked.incident.status !== 'in_mediation') {
+      return;
+    }
+
+    if ((await this.blocked(tx, incidentId)).customer) {
+      return;
+    }
+
+    await this.enqueueCustomerInvite(tx, locked.incident, locked.customer);
+  }
+
   private async scheduleMediation(
     tx: DatabaseTransaction,
     incident: IncidentRow,
@@ -277,6 +291,14 @@ export class MediationService implements OnModuleInit {
       await this.scheduleDriverCall(tx, incident, driver);
     }
 
+    await this.enqueueCustomerInvite(tx, incident, customer);
+  }
+
+  private async enqueueCustomerInvite(
+    tx: DatabaseTransaction,
+    incident: IncidentRow,
+    customer: CustomerRow,
+  ): Promise<void> {
     const clientPublicUrl = this.config.get('CLIENT_PUBLIC_URL', { infer: true });
 
     if (clientPublicUrl === undefined) {

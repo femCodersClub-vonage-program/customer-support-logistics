@@ -114,15 +114,35 @@ export function toIncidentDetail(rows: IncidentDetailRows): IncidentDetail {
   };
 }
 
+function isCustomerBlockedFromCall(events: IncidentEventRow[]): boolean {
+  let ended = 0;
+  let reopened = 0;
+
+  for (const event of events) {
+    if (event.kind === 'participant_removed' && event.reason === 'customer') {
+      return true;
+    }
+
+    if (event.kind === 'mediation_call_ended') {
+      ended += 1;
+    } else if (event.kind === 'mediation_reopened') {
+      reopened += 1;
+    }
+  }
+
+  return ended > reopened;
+}
+
 function toMediationInvite({
   incident,
+  events,
   communications: rows,
   callUrl,
 }: IncidentDetailRows): IncidentDetail['mediationInvite'] {
   const inviteKey = mediationKeys.invite(incident.id);
   const invite = rows.find((row) => row.idempotencyKey === inviteKey);
 
-  if (invite === undefined || callUrl === null) {
+  if (invite === undefined || callUrl === null || isCustomerBlockedFromCall(events)) {
     return null;
   }
 

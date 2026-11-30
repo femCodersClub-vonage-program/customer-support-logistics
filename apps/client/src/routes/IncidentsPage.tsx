@@ -1,13 +1,17 @@
-import { useQueries } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import { PhoneCall } from 'lucide-react';
 import { Link } from 'react-router';
 import { useFormatter, useTranslations } from 'use-intl';
 
 import { api } from '../api.ts';
 import { useSession } from '../auth/session-context.ts';
+import {
+  ACTIVE_INCIDENT_POLL_MS,
+  collectCustomerIncidentIds,
+  isClosedIncidentStatus,
+} from '../incident/active-incidents.ts';
 import { DATE_TIME_FORMAT } from '../incident/date-format.ts';
 import '../incident/incidents-list.css';
-import { readCustomerIncidents } from '../incident/known-incidents.ts';
 import { canJoinCall } from '../incident/progress.ts';
 
 import type { IncidentDetail } from '@csl/contracts';
@@ -25,12 +29,24 @@ export function IncidentsPage() {
   const format = useFormatter();
   const { state } = useSession();
   const customerId = state.status === 'ready' ? (state.user?.id ?? null) : null;
-  const incidentIds = customerId ? readCustomerIncidents(customerId) : [];
+
+  const { data: orders } = useQuery({
+    queryKey: ['orders'],
+    queryFn: ({ signal }) => api.listOrders({ signal }),
+    enabled: customerId !== null,
+    refetchInterval: ACTIVE_INCIDENT_POLL_MS,
+  });
+
+  const incidentIds = collectCustomerIncidentIds(customerId, orders);
 
   const results = useQueries({
     queries: incidentIds.map((id) => ({
       queryKey: ['incidents', id],
       queryFn: ({ signal }: { signal: AbortSignal }) => api.getIncident(id, { signal }),
+      refetchInterval: (query: { state: { data?: IncidentDetail } }) =>
+        query.state.data && isClosedIncidentStatus(query.state.data.status)
+          ? false
+          : ACTIVE_INCIDENT_POLL_MS,
     })),
   });
 

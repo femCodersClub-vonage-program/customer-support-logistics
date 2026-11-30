@@ -8,6 +8,11 @@
     "incidents": "Incidencias",
     "profile": "Perfil"
   },
+  "activeCallBanner": {
+    "title": "Tu llamada de mediación está lista",
+    "description": "Soporte te espera para resolver tu incidencia.",
+    "join": "Unirme a la llamada"
+  },
   "orders": {
     "greeting": "Hola, {name}",
     "verified": "Número verificado",

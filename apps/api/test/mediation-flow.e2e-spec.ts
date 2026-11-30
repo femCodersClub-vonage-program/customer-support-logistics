@@ -279,6 +279,99 @@ describe('Mediation flow (e2e)', () => {
         sentAt: expect.any(String),
       });
     });
+
+    it('invites the customer when an agent joins an incident already in mediation', async () => {
+      await setStatus('in_mediation');
+
+      const agentLeg = vonageFixture('voice-answer-app', {
+        uuid: 'agent-join-leg',
+        from_user: `agent-${ids.agentA}`,
+        custom_data: JSON.stringify({ incidentId: INCIDENT }),
+      });
+
+      await http()
+        .get('/webhooks/voice/answer')
+        .query(agentLeg)
+        .set('Authorization', `Bearer ${signVonageJwt()}`)
+        .expect(200);
+      await http()
+        .get('/webhooks/voice/answer')
+        .query({ ...agentLeg, uuid: 'agent-join-leg-2' })
+        .set('Authorization', `Bearer ${signVonageJwt()}`)
+        .expect(200);
+
+      await runDueJobs(testApp);
+
+      expect(smsTo(CUSTOMER_PHONE)).toEqual([
+        {
+          operation: 'sendSms',
+          to: CUSTOMER_PHONE,
+          text: mediationInviteSms('es', { orderId: ORDER, url: CALL_URL }),
+        },
+      ]);
+
+      const detail = await http()
+        .get(`/incidents/${INCIDENT}`)
+        .set('Cookie', cookie.ana)
+        .expect(200);
+
+      expect(incidentDetailSchema.parse(detail.body).mediationInvite).toEqual({
+        url: CALL_URL,
+        sentAt: expect.any(String),
+      });
+    });
+
+    it('hides mediationInvite once the call ends and exposes it again when reopened', async () => {
+      await startMediation().expect(201);
+
+      await http()
+        .post(`/incidents/${INCIDENT}/mediation/end`)
+        .set('Cookie', cookie.agentA)
+        .expect(204);
+
+      const ended = await http()
+        .get(`/incidents/${INCIDENT}`)
+        .set('Cookie', cookie.ana)
+        .expect(200);
+
+      expect(incidentDetailSchema.parse(ended.body).mediationInvite).toBeNull();
+
+      await startMediation().expect(201);
+
+      const reopened = await http()
+        .get(`/incidents/${INCIDENT}`)
+        .set('Cookie', cookie.ana)
+        .expect(200);
+
+      expect(incidentDetailSchema.parse(reopened.body).mediationInvite).toEqual({
+        url: CALL_URL,
+        sentAt: expect.any(String),
+      });
+    });
+
+    it('keeps mediationInvite hidden after the customer is removed from the call', async () => {
+      await startMediation().expect(201);
+      await testApp.db.insert(communications).values({
+        incidentId: INCIDENT,
+        channel: 'voice',
+        direction: 'inbound',
+        fromNumber: `cust-${ids.ana}`,
+        vonageUuid: 'customer-removed-leg',
+        status: 'in_progress',
+      });
+
+      await http()
+        .post(`/incidents/${INCIDENT}/mediation/participants/customer/remove`)
+        .set('Cookie', cookie.agentA)
+        .expect(204);
+
+      const afterRemoval = await http()
+        .get(`/incidents/${INCIDENT}`)
+        .set('Cookie', cookie.ana)
+        .expect(200);
+
+      expect(incidentDetailSchema.parse(afterRemoval.body).mediationInvite).toBeNull();
+    });
   });
 
   describe('retries', () => {
