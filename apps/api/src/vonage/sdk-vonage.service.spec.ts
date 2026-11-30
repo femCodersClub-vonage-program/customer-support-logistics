@@ -19,6 +19,7 @@ function createClient() {
       createOutboundCall: vi.fn().mockResolvedValue({ uuid: 'call-1' }),
       transferCallWithNCCO: vi.fn().mockResolvedValue(undefined),
       hangupCall: vi.fn().mockResolvedValue(undefined),
+      getCall: vi.fn().mockResolvedValue({ status: 'answered' }),
     },
     verify2: {
       newRequest: vi.fn().mockResolvedValue({ requestId: 'req-1' }),
@@ -157,6 +158,15 @@ describe('SdkVonageService', () => {
       await expect(service.hangupCall('call-1')).resolves.toBeUndefined();
     });
 
+    it('accepts a call that Vonage already reports as finished', async () => {
+      const { client, service } = createService();
+      client.voice.hangupCall.mockRejectedValue(httpError(400, { title: 'Bad Request' }));
+      client.voice.getCall.mockResolvedValue({ status: 'completed' });
+
+      await expect(service.hangupCall('call-1')).resolves.toBeUndefined();
+      expect(client.voice.getCall).toHaveBeenCalledWith('call-1');
+    });
+
     it('fails for any other error', async () => {
       const { client, service } = createService();
       client.voice.hangupCall.mockRejectedValue(httpError(401, { title: 'Unauthorized' }));
@@ -166,6 +176,17 @@ describe('SdkVonageService', () => {
         operation: 'hangupCall',
         status: 401,
       });
+    });
+
+    it('fails when the call is still on, or its status cannot be read', async () => {
+      const { client, service } = createService();
+      client.voice.hangupCall.mockRejectedValue(httpError(400, { title: 'Bad Request' }));
+
+      await expect(service.hangupCall('call-1')).rejects.toMatchObject({ status: 400 });
+
+      client.voice.getCall.mockRejectedValue(httpError(500, { title: 'Server Error' }));
+
+      await expect(service.hangupCall('call-1')).rejects.toMatchObject({ status: 400 });
     });
   });
 
@@ -213,11 +234,11 @@ describe('SdkVonageService', () => {
   });
 
   describe('createClientToken', () => {
-    it('signs a token for the user', async () => {
+    it('signs a token for the user and their role', async () => {
       const { service, signClientToken } = createService();
 
-      await expect(service.createClientToken('cust-1')).resolves.toEqual(CLIENT_TOKEN);
-      expect(signClientToken).toHaveBeenCalledWith('cust-1');
+      await expect(service.createClientToken('cust-1', 'customer')).resolves.toEqual(CLIENT_TOKEN);
+      expect(signClientToken).toHaveBeenCalledWith('cust-1', 'customer');
     });
   });
 

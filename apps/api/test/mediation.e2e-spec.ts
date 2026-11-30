@@ -631,6 +631,19 @@ describe('Mediation (e2e)', () => {
         expect(hungUp()).toEqual(['agent-leg', 'customer-leg', 'driver-call-in', 'driver-leg']);
       });
 
+      it('does not hang up a queued leg that never got a status update', async () => {
+        await insertLeg(ids.notifiedIncident, 'stuck-leg', {
+          direction: 'outbound',
+          toNumber: DRIVER_PHONE,
+          status: 'queued',
+          createdAt: new Date(Date.now() - STALE_QUEUED_CALL_MS - 1000),
+        });
+
+        await endCall(ids.notifiedIncident).expect(204);
+
+        expect(hungUp()).toEqual(['agent-leg', 'customer-leg', 'driver-leg']);
+      });
+
       it('returns 409 when no leg is on the call and the driver has already joined', async () => {
         await testApp.db
           .update(communications)

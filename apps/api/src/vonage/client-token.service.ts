@@ -42,7 +42,7 @@ export class ClientTokenService {
     const userName = vonageUserName(actor);
 
     await this.vonage.ensureUser(userName);
-    const { token, expiresAt } = await this.vonage.createClientToken(userName);
+    const { token, expiresAt } = await this.vonage.createClientToken(userName, actor.role);
 
     return { token, userName, expiresAt: expiresAt.toISOString() };
   }

@@ -61,7 +61,7 @@ describe('Vonage client token (e2e)', () => {
     expect(new Date(body.expiresAt).getTime()).toBeGreaterThan(Date.now());
     expect(testApp.vonage.calls).toEqual([
       { operation: 'ensureUser', name: userName },
-      { operation: 'createClientToken', userName },
+      { operation: 'createClientToken', userName, role: 'customer' },
     ]);
   });
 
@@ -70,7 +70,12 @@ describe('Vonage client token (e2e)', () => {
       201,
     );
 
-    expect(clientTokenResponseSchema.parse(response.body).userName).toBe(`agent-${ids.agentA}`);
+    const userName = `agent-${ids.agentA}`;
+
+    expect(clientTokenResponseSchema.parse(response.body).userName).toBe(userName);
+    expect(testApp.vonage.callsTo('createClientToken')).toEqual([
+      { operation: 'createClientToken', userName, role: 'agent' },
+    ]);
   });
 
   it('does not give a token to a customer who does not own the incident', async () => {

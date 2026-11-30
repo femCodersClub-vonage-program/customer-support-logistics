@@ -10,6 +10,7 @@ import type {
   VerificationCheck,
   VonageService,
 } from '../../src/vonage/vonage.service.js';
+import type { AuthRole } from '@csl/contracts';
 import type { Locale } from '@csl/shared-types';
 
 export const FAKE_VERIFICATION_CODE = '1234';
@@ -30,7 +31,7 @@ export type RecordedVonageCall =
   | { operation: 'checkVerification'; requestId: string; code: string }
   | { operation: 'moveVerificationToSms'; requestId: string }
   | { operation: 'ensureUser'; name: string }
-  | { operation: 'createClientToken'; userName: string };
+  | { operation: 'createClientToken'; userName: string; role: AuthRole };
 
 type Operation = RecordedVonageCall['operation'];
 
@@ -112,8 +113,8 @@ export class FakeVonageService implements VonageService {
     this.record({ operation: 'ensureUser', name });
   }
 
-  async createClientToken(userName: string): Promise<ClientToken> {
-    this.record({ operation: 'createClientToken', userName });
+  async createClientToken(userName: string, role: AuthRole): Promise<ClientToken> {
+    this.record({ operation: 'createClientToken', userName, role });
 
     return {
       token: `fake-client-token-${userName}`,

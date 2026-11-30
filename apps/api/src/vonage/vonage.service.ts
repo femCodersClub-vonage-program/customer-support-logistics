@@ -1,5 +1,6 @@
 import type { ClientToken } from './client-token.js';
 import type { NccoAction } from './ncco.js';
+import type { AuthRole } from '@csl/contracts';
 import type { Locale } from '@csl/shared-types';
 
 export const VONAGE_SERVICE = Symbol('VONAGE_SERVICE');
@@ -38,5 +39,5 @@ export interface VonageService {
   checkVerification(requestId: string, code: string): Promise<VerificationCheck>;
   moveVerificationToSms(requestId: string): Promise<NextVerificationChannel>;
   ensureUser(name: string): Promise<void>;
-  createClientToken(userName: string): Promise<ClientToken>;
+  createClientToken(userName: string, role: AuthRole): Promise<ClientToken>;
 }
