@@ -13,6 +13,7 @@ import { useMediationCall } from '../lib/call/useMediationCall';
 
 import { CallConnectionStatus } from './CallConnectionStatus';
 import { CallControls } from './CallControls';
+import { PhoneCallIcon } from './CallIcons';
 import { CallParticipantsPanel } from './CallParticipantsPanel';
 import { ConfirmDialog } from './ConfirmDialog';
 import styles from './MediationCall.module.css';
@@ -130,6 +131,7 @@ export function MediationCall({
             disabled={active || pending}
             onClick={joinCall}
           >
+            <PhoneCallIcon />
             {label}
           </button>
           <CallConnectionStatus call={call} />
