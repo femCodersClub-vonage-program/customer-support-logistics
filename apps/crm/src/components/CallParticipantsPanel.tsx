@@ -2,6 +2,7 @@ import { useTranslations } from 'next-intl';
 
 import { PARTICIPANT_ROLES } from '../lib/call/participants';
 
+import { UserMinusIcon } from './CallIcons';
 import styles from './MediationCall.module.css';
 
 import type { ParticipantRole, ParticipantsState } from '../lib/call/participants';
@@ -73,9 +74,10 @@ export function CallParticipantsPanel({
               (participantState === 'connected' || participantState === 'ringing') && (
                 <button
                   type="button"
-                  className={styles.secondaryButton}
+                  className={`${styles.secondaryButton} ${styles.participantAction}`}
                   onClick={() => onRemove(role)}
                 >
+                  <UserMinusIcon />
                   {t('controls.remove', { name: names[role] })}
                 </button>
               )}
