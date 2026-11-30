@@ -49,6 +49,7 @@ export interface VonageErrorDetails {
   status?: number;
   reason?: string;
   type?: string;
+  code?: string;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -68,7 +69,9 @@ export function isAbortError(error: unknown): boolean {
   return isRecord(error) && (error.name === 'AbortError' || error.name === 'TimeoutError');
 }
 
-async function readProblem(response: Response): Promise<{ title?: string; type?: string }> {
+async function readProblem(
+  response: Response,
+): Promise<{ title?: string; type?: string; code?: string }> {
   try {
     const body: unknown = await response.json();
 
@@ -79,6 +82,7 @@ async function readProblem(response: Response): Promise<{ title?: string; type?:
     return {
       title: typeof body.title === 'string' ? body.title : undefined,
       type: typeof body.type === 'string' ? body.type : undefined,
+      code: typeof body.code === 'string' ? body.code : undefined,
     };
   } catch {
     return {};
@@ -87,8 +91,8 @@ async function readProblem(response: Response): Promise<{ title?: string; type?:
 
 export async function readVonageErrorDetails(error: unknown): Promise<VonageErrorDetails> {
   if (hasResponse(error)) {
-    const { title, type } = await readProblem(error.response);
-    return { status: error.response.status, reason: title, type };
+    const { title, type, code } = await readProblem(error.response);
+    return { status: error.response.status, reason: title, type, code };
   }
 
   return {};

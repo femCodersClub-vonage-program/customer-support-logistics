@@ -45,6 +45,8 @@ const VERIFICATION_COMPLETED = 'completed';
 
 const INVALID_CODE_TYPE = '#invalid-code';
 
+const DUPLICATE_USER_CODE = 'user:error:duplicate-name';
+
 const CHECK_OUTCOME_BY_STATUS: Partial<Record<number, VerificationCheck['status']>> = {
   [HttpStatus.NOT_FOUND]: 'expired',
   [HttpStatus.GONE]: 'too_many_attempts',
@@ -71,6 +73,7 @@ export class SdkVonageService implements VonageService {
     private readonly signClientToken: ClientTokenSigner,
     private readonly timeoutMs = VONAGE_TIMEOUT_MS,
     private readonly retryDelayMs = NEXT_WORKFLOW_RETRY_MS,
+    private readonly voiceNumber = virtualNumber,
   ) {}
 
   async sendSms(to: string, text: string): Promise<SentSms> {
@@ -98,7 +101,7 @@ export class SdkVonageService implements VonageService {
       request: async () => {
         const { uuid } = await this.client.voice.createOutboundCall({
           to: [{ type: 'phone', number: toVonageNumber(to) }],
-          from: { type: 'phone', number: toVonageNumber(this.virtualNumber) },
+          from: { type: 'phone', number: toVonageNumber(this.voiceNumber) },
           ncco,
         });
 
@@ -245,7 +248,12 @@ export class SdkVonageService implements VonageService {
         await this.client.users.createUser({ name });
         return 'created';
       },
-      recover: ({ status }) => (status === HttpStatus.CONFLICT ? 'existing' : undefined),
+      recover: ({ status, type, code }) =>
+        status === HttpStatus.CONFLICT ||
+        code === DUPLICATE_USER_CODE ||
+        type?.endsWith(DUPLICATE_USER_CODE)
+          ? 'existing'
+          : undefined,
     });
   }
 

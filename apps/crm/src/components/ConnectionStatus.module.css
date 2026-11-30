@@ -19,7 +19,7 @@
   height: 8px;
   border-radius: var(--radius-pill);
   background-color: var(--color-dark-accent);
-  box-shadow: 0 0 0 3px rgb(203 161 250 / 22%);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-dark-accent) 22%, transparent);
   flex-shrink: 0;
 }
 

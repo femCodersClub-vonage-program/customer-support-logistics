@@ -106,6 +106,29 @@ describe('SdkVonageService', () => {
         ncco: NCCO,
       });
     });
+
+    it('uses the dedicated voice number for calls while keeping virtualNumber for SMS', async () => {
+      const client = createClient();
+      const signClientToken = vi.fn<ClientTokenSigner>().mockReturnValue(CLIENT_TOKEN);
+      const service = new SdkVonageService(
+        client,
+        VIRTUAL_NUMBER,
+        signClientToken,
+        50,
+        0,
+        '+447700900000',
+      );
+
+      await service.sendSms(DRIVER_PHONE, 'Hola');
+      await service.createCall(DRIVER_PHONE, NCCO);
+
+      expect(client.messages.send).toHaveBeenCalledWith(
+        expect.objectContaining({ from: '34600000000' }),
+      );
+      expect(client.voice.createOutboundCall).toHaveBeenCalledWith(
+        expect.objectContaining({ from: { type: 'phone', number: '447700900000' } }),
+      );
+    });
   });
 
   describe('transferCall', () => {
@@ -159,6 +182,19 @@ describe('SdkVonageService', () => {
       const { client, service } = createService();
       client.users.createUser.mockRejectedValue(
         httpError(409, { title: 'User already exists', type: 'user:error:duplicate-name' }),
+      );
+
+      await expect(service.ensureUser('cust-1')).resolves.toBeUndefined();
+    });
+
+    it('accepts a user that already exists when Vonage answers 400 duplicate-name', async () => {
+      const { client, service } = createService();
+      client.users.createUser.mockRejectedValue(
+        httpError(400, {
+          title: 'Bad Request.',
+          type: 'https://developer.nexmo.com/api/conversation#user:error:duplicate-name',
+          code: 'user:error:duplicate-name',
+        }),
       );
 
       await expect(service.ensureUser('cust-1')).resolves.toBeUndefined();

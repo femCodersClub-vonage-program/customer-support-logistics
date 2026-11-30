@@ -46,10 +46,16 @@ export function createVonageService(
     privateKey: config.getOrThrow('VONAGE_PRIVATE_KEY', { infer: true }),
   };
 
+  const virtualNumber = config.getOrThrow('VONAGE_VIRTUAL_NUMBER', { infer: true });
+  const voiceNumber = config.get('VONAGE_VOICE_NUMBER', { infer: true }) ?? virtualNumber;
+
   return new SdkVonageService(
     createClient(credentials),
-    config.getOrThrow('VONAGE_VIRTUAL_NUMBER', { infer: true }),
+    virtualNumber,
     createClientTokenSigner(credentials),
+    undefined,
+    undefined,
+    voiceNumber,
   );
 }
 
