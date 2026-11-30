@@ -104,8 +104,9 @@ export function MediationCall({
         if (confirmation.kind === 'end') {
           setEndedOverride(true);
 
-          // The API hangs up every leg. Close this browser's side too, without waiting for the event.
-          await leave();
+          // The API already hung up every leg on Vonage; close this browser's session
+          // locally without sending a redundant hangup that triggers invalid-member-state.
+          await leave({ hangup: false });
         }
       }
     });
