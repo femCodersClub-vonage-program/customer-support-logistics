@@ -1,7 +1,7 @@
 import { incidentDetailSchema, startMediationResponseSchema } from '@csl/contracts';
 import { and, eq } from 'drizzle-orm';
 import request from 'supertest';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   communications,
@@ -475,6 +475,22 @@ describe('Mediation flow (e2e)', () => {
     const endCall = () =>
       http().post(`/incidents/${INCIDENT}/mediation/end`).set('Cookie', cookie.agentA);
 
+    const removeDriver = () =>
+      http()
+        .post(`/incidents/${INCIDENT}/mediation/participants/driver/remove`)
+        .set('Cookie', cookie.agentA);
+
+    const reachLastAttemptRinging = async () => {
+      const first = await startAndPlaceFirstCall();
+      await voiceEvent(first, 'unanswered');
+
+      await advanceJobClock(testApp, 60);
+      await voiceEvent(await attempt(2), 'unanswered');
+
+      await advanceJobClock(testApp, 60);
+      return attempt(3);
+    };
+
     it('does not place the scheduled call to the driver', async () => {
       await startMediation().expect(201);
       await runDueJobs(testApp);
@@ -502,13 +518,63 @@ describe('Mediation flow (e2e)', () => {
       await startMediation().expect(201);
       await runDueJobs(testApp);
 
-      await http()
-        .post(`/incidents/${INCIDENT}/mediation/participants/driver/remove`)
-        .set('Cookie', cookie.agentA)
-        .expect(204);
+      await removeDriver().expect(204);
       await advanceJobClock(testApp, 120);
 
       expect(callsToDriver()).toEqual([]);
+    });
+
+    it('does not schedule another retry when the driver is removed while an attempt is ringing', async () => {
+      const first = await startAndPlaceFirstCall();
+
+      await removeDriver().expect(204);
+      await voiceEvent(first, 'cancelled');
+
+      expect(await callJobs()).toEqual([]);
+    });
+
+    it('does not send the fallback SMS or record driver_unreachable when the driver is removed while the last attempt is ringing', async () => {
+      const third = await reachLastAttemptRinging();
+
+      await removeDriver().expect(204);
+      await voiceEvent(third, 'cancelled');
+      await runDueJobs(testApp);
+
+      expect(await communicationWith(mediationKeys.callFallback(INCIDENT))).toBeUndefined();
+      expect(smsTo(DRIVER_PHONE)).toHaveLength(1);
+      expect(await eventsOf('driver_unreachable')).toEqual([]);
+    });
+
+    it('does not send the fallback SMS or record driver_unreachable when the call is ended while the last attempt is ringing', async () => {
+      const third = await reachLastAttemptRinging();
+
+      await endCall().expect(204);
+      await voiceEvent(third, 'cancelled');
+      await runDueJobs(testApp);
+
+      expect(await communicationWith(mediationKeys.callFallback(INCIDENT))).toBeUndefined();
+      expect(smsTo(DRIVER_PHONE)).toHaveLength(1);
+      expect(await eventsOf('driver_unreachable')).toEqual([]);
+    });
+
+    it('does not send the fallback SMS or record driver_unreachable when createCall fails after the call was ended', async () => {
+      const first = await startAndPlaceFirstCall();
+      await voiceEvent(first, 'unanswered');
+
+      await advanceJobClock(testApp, 60);
+      await voiceEvent(await attempt(2), 'unanswered');
+
+      vi.spyOn(testApp.vonage, 'createCall').mockImplementationOnce(async () => {
+        await endCall().expect(204);
+        throw new VonageRequestError('createCall', { status: 500, reason: 'Internal Error' });
+      });
+
+      await advanceJobClock(testApp, 60);
+      await runDueJobs(testApp);
+
+      expect(await communicationWith(mediationKeys.callFallback(INCIDENT))).toBeUndefined();
+      expect(smsTo(DRIVER_PHONE)).toHaveLength(1);
+      expect(await eventsOf('driver_unreachable')).toEqual([]);
     });
   });
 

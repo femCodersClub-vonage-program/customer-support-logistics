@@ -12,7 +12,7 @@ import { mediationKeys } from '../src/incidents/mediation-keys.js';
 import { STALE_QUEUED_CALL_MS } from '../src/incidents/mediation.service.js';
 import { VonageRequestError } from '../src/vonage/vonage.errors.js';
 
-import { createTestApp, resetDatabase } from './fixtures/app.js';
+import { createTestApp, resetDatabase, waitForLockWait } from './fixtures/app.js';
 import { sessionCookiesFor } from './fixtures/auth.js';
 import { actor, ids, seed } from './fixtures/seed.js';
 import { vonageFixture } from './fixtures/vonage/index.js';
@@ -510,6 +510,72 @@ describe('Mediation (e2e)', () => {
         expect(await driverJoinedEvents()).toEqual([]);
       });
 
+      it('waits for an in-flight call end before answering a customer call and leaves no leg behind', async () => {
+        const browserLeg = vonageFixture('voice-answer-app', {
+          uuid: 'racing-customer-leg',
+          custom_data: JSON.stringify({ incidentId: ids.notifiedIncident }),
+        });
+
+        const { pending } = await testApp.db.transaction(async (tx) => {
+          await tx
+            .select({ id: incidents.id })
+            .from(incidents)
+            .where(eq(incidents.id, ids.notifiedIncident))
+            .for('update');
+
+          const pendingAnswer = http()
+            .get('/webhooks/voice/answer')
+            .query(browserLeg)
+            .set('Authorization', `Bearer ${signVonageJwt()}`)
+            .expect(200)
+            .then((response) => response);
+
+          await waitForLockWait(testApp.db);
+
+          await tx.insert(incidentEvents).values({
+            incidentId: ids.notifiedIncident,
+            kind: 'mediation_call_ended',
+            fromStatus: 'in_mediation',
+            toStatus: 'in_mediation',
+            actor: 'agent',
+            actorId: ids.agentA,
+          });
+
+          return { pending: pendingAnswer };
+        });
+
+        const response = await pending;
+
+        expect(response.body).toEqual([]);
+        expect(await statusesOf(ids.notifiedIncident)).not.toHaveProperty('racing-customer-leg');
+      });
+
+      it('never leaves a customer leg open when answering races with ending the call', async () => {
+        const browserLeg = vonageFixture('voice-answer-app', {
+          uuid: 'concurrent-customer-leg',
+          custom_data: JSON.stringify({ incidentId: ids.notifiedIncident }),
+        });
+
+        const [answer] = await Promise.all([
+          http()
+            .get('/webhooks/voice/answer')
+            .query(browserLeg)
+            .set('Authorization', `Bearer ${signVonageJwt()}`)
+            .expect(200),
+          endCall(ids.notifiedIncident).expect(204),
+        ]);
+
+        if (Array.isArray(answer.body) && answer.body.length > 0) {
+          expect(answer.body).toEqual(joinedConversation);
+          expect(hungUp()).toContain('concurrent-customer-leg');
+        } else {
+          expect(answer.body).toEqual([]);
+          expect(await statusesOf(ids.notifiedIncident)).not.toHaveProperty(
+            'concurrent-customer-leg',
+          );
+        }
+      });
+
       it('does not call the driver afterwards, and says the call has ended', async () => {
         await endCall(ids.notifiedIncident).expect(204);
 
@@ -831,6 +897,20 @@ describe('Mediation (e2e)', () => {
         await removeParticipant(ids.notifiedIncident, 'customer').expect(204);
 
         expect(hungUp()).toEqual([browserLeg.uuid]);
+      });
+
+      it('hangs up a pre-#95 customer leg saved without fromNumber', async () => {
+        await testApp.db
+          .delete(communications)
+          .where(eq(communications.vonageUuid, 'customer-leg'));
+        await insertLeg(ids.notifiedIncident, 'legacy-customer-leg', {
+          fromNumber: null,
+          toNumber: null,
+        });
+
+        await removeParticipant(ids.notifiedIncident, 'customer').expect(204);
+
+        expect(hungUp()).toEqual(['legacy-customer-leg']);
       });
 
       it('returns 409 when the participant is not on the call', async () => {
