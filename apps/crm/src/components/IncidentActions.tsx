@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { ApiError } from '@csl/api-client';
 import { useRouter } from 'next/navigation';
@@ -84,10 +84,14 @@ export function IncidentActions({
           break;
       }
 
+      const shouldRefreshDirectly = pendingAction === 'notifyAgain';
       setPendingAction(null);
       setReason('');
       setSuccess(true);
-      router.refresh();
+
+      if (shouldRefreshDirectly) {
+        router.refresh();
+      }
     } catch (cause) {
       setError(true);
 
@@ -111,7 +115,6 @@ export function IncidentActions({
     try {
       await api.assignIncidentToMe(incidentId);
       setSuccess(true);
-      router.refresh();
     } catch (cause) {
       setError(true);
 
