@@ -5,6 +5,7 @@ import { getTranslations } from 'next-intl/server';
 
 import { DriverCallPanel } from '../../../../components/DriverCallPanel';
 import { EvidenceGallery } from '../../../../components/EvidenceGallery';
+import { IncidentLive } from '../../../../components/IncidentLive';
 import { IncidentSummary } from '../../../../components/IncidentSummary';
 import { MediationOutcomeForm } from '../../../../components/MediationOutcomeForm';
 import { StatusBadge } from '../../../../components/StatusBadge';
@@ -96,6 +97,7 @@ export default async function MediationPage({ params }: MediationPageProps) {
 
   return (
     <div className={styles.page}>
+      <IncidentLive incidentId={incident.id} />
       <header className={styles.header}>
         <div className={styles.headerLeft}>
           <Link href="/inbox" className={styles.backLink}>
