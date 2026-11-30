@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { ApiError } from '@csl/api-client';
 import { useRouter } from 'next/navigation';
@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { api } from '../lib/api';
+import { useEvents } from '../lib/events/EventsProvider';
 
 import styles from './IncidentActions.module.css';
 
@@ -30,6 +31,7 @@ export function IncidentActions({
 }: IncidentActionsProps) {
   const t = useTranslations('incident.actions');
   const router = useRouter();
+  const { state: connectionState } = useEvents();
 
   const [pendingAction, setPendingAction] = useState<PendingAction>(null);
   const [notifyAgainIdempotencyKey, setNotifyAgainIdempotencyKey] = useState<string | null>(null);
@@ -37,8 +39,23 @@ export function IncidentActions({
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState(false);
+  const [seen, setSeen] = useState({ status, agentId });
+
+  if (seen.status !== status || seen.agentId !== agentId) {
+    setSeen({ status, agentId });
+    setPendingAction(null);
+    setNotifyAgainIdempotencyKey(null);
+    setReason('');
+    setError(false);
+  }
 
   const assignedToMe = agentId === currentAgentId;
+
+  function refreshUnlessLive() {
+    if (connectionState !== 'connected') {
+      router.refresh();
+    }
+  }
 
   async function executeAction() {
     if (!pendingAction || loading) {
@@ -84,14 +101,10 @@ export function IncidentActions({
           break;
       }
 
-      const shouldRefreshDirectly = pendingAction === 'notifyAgain';
       setPendingAction(null);
       setReason('');
       setSuccess(true);
-
-      if (shouldRefreshDirectly) {
-        router.refresh();
-      }
+      refreshUnlessLive();
     } catch (cause) {
       setError(true);
 
@@ -115,6 +128,7 @@ export function IncidentActions({
     try {
       await api.assignIncidentToMe(incidentId);
       setSuccess(true);
+      refreshUnlessLive();
     } catch (cause) {
       setError(true);
 

@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { api } from '../lib/api';
+import { useEvents } from '../lib/events/EventsProvider';
 import { renderWithIntl } from '../test/render';
 
 import { IncidentActions } from './IncidentActions';
@@ -15,11 +16,20 @@ vi.mock('../lib/api', () => ({
   },
 }));
 
-const mockPush = vi.hoisted(() => vi.fn());
+const { mockPush, mockRefresh } = vi.hoisted(() => ({
+  mockPush: vi.fn(),
+  mockRefresh: vi.fn(),
+}));
 
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ refresh: vi.fn(), push: mockPush }),
+  useRouter: () => ({ refresh: mockRefresh, push: mockPush }),
 }));
+
+vi.mock('../lib/events/EventsProvider', () => ({ useEvents: vi.fn() }));
+
+function mockConnection(state: 'connecting' | 'connected' | 'reconnecting') {
+  vi.mocked(useEvents).mockReturnValue({ state, subscribe: () => () => {} });
+}
 
 const defaultProps = {
   incidentId: 'incident-123',
@@ -28,6 +38,11 @@ const defaultProps = {
   currentAgentId: 'agent-123',
   hasDriver: true,
 };
+
+beforeEach(() => {
+  mockRefresh.mockReset();
+  mockConnection('connected');
+});
 
 describe('IncidentActions', () => {
   beforeEach(() => {
@@ -219,5 +234,64 @@ describe('IncidentActions additional coverage', () => {
     expect(vi.mocked(api.notifyDriverAgain).mock.calls[1]?.[1]).toBe(firstIdempotencyKey);
 
     consoleError.mockRestore();
+  });
+});
+
+describe('IncidentActions live updates', () => {
+  beforeEach(() => {
+    vi.mocked(api.notifyDriver)
+      .mockReset()
+      .mockResolvedValue({} as never);
+    vi.mocked(api.assignIncidentToMe)
+      .mockReset()
+      .mockResolvedValue({} as never);
+  });
+
+  it('leaves the refresh to the live events while connected', async () => {
+    renderWithIntl(<IncidentActions {...defaultProps} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Notify driver' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+
+    expect(await screen.findByRole('status')).toBeInTheDocument();
+    expect(mockRefresh).not.toHaveBeenCalled();
+  });
+
+  it('refreshes directly when the live connection is down', async () => {
+    mockConnection('reconnecting');
+
+    renderWithIntl(<IncidentActions {...defaultProps} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Assign to me' }));
+
+    await waitFor(() => {
+      expect(mockRefresh).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('closes a pending confirmation when the status changes elsewhere', () => {
+    const { rerender } = renderWithIntl(<IncidentActions {...defaultProps} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Notify driver' }));
+
+    expect(screen.getByText('Send an SMS notification to the driver?')).toBeInTheDocument();
+
+    rerender(<IncidentActions {...defaultProps} status="notified" />);
+
+    expect(screen.queryByText('Send an SMS notification to the driver?')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Confirm' })).not.toBeInTheDocument();
+  });
+
+  it('keeps the success message after its own status change arrives', async () => {
+    const { rerender } = renderWithIntl(<IncidentActions {...defaultProps} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Notify driver' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+
+    expect(await screen.findByRole('status')).toBeInTheDocument();
+
+    rerender(<IncidentActions {...defaultProps} status="notified" />);
+
+    expect(screen.getByRole('status')).toBeInTheDocument();
   });
 });

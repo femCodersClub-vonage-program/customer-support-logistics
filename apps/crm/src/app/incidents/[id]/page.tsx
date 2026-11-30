@@ -1,4 +1,4 @@
-﻿import { ApiError } from '@csl/api-client';
+import { ApiError } from '@csl/api-client';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
@@ -106,7 +106,6 @@ export default async function IncidentPage({ params }: IncidentPageProps) {
       <div className={styles.grid}>
         <div className={styles.mainColumn}>
           <IncidentActions
-            key={`${incident.status}-${incident.agentId ?? 'unassigned'}`}
             incidentId={incident.id}
             status={incident.status}
             agentId={incident.agentId}
