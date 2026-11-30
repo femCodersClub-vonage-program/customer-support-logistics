@@ -415,8 +415,12 @@ export class WebhooksService {
     });
   }
 
-  private async isBlocked(incidentId: string, caller: AuthActor): Promise<boolean> {
-    const blocked = await this.db.transaction((tx) => this.mediation.blocked(tx, incidentId));
+  private async isBlocked(
+    tx: DatabaseTransaction,
+    incidentId: string,
+    caller: AuthActor,
+  ): Promise<boolean> {
+    const blocked = await this.mediation.blocked(tx, incidentId);
 
     return caller.role === 'customer' ? blocked.customer : blocked.ended;
   }
@@ -438,85 +442,94 @@ export class WebhooksService {
       return [];
     }
 
-    const incident = await this.findIncidentForCaller(caller, incidentId);
+    return this.db.transaction(async (tx) => {
+      const incident = await this.findIncidentForCaller(tx, caller, incidentId);
 
-    if (incident === null) {
-      this.logger.warn(
-        `App call ${payload.uuid ?? ''} from ${payload.from_user ?? ''} for incident ${incidentId} it does not belong to`,
-      );
-      return [];
-    }
+      if (incident === null) {
+        this.logger.warn(
+          `App call ${payload.uuid ?? ''} from ${payload.from_user ?? ''} for incident ${incidentId} it does not belong to`,
+        );
+        return [];
+      }
 
-    if (incident.status !== 'in_mediation') {
-      this.logger.warn(
-        `App call ${payload.uuid ?? ''} for incident ${incidentId} not in mediation`,
-      );
-      return [];
-    }
+      if (incident.status !== 'in_mediation') {
+        this.logger.warn(
+          `App call ${payload.uuid ?? ''} for incident ${incidentId} not in mediation`,
+        );
+        return [];
+      }
 
-    if (await this.isBlocked(incidentId, caller)) {
-      this.logger.warn(
-        `App call ${payload.uuid ?? ''} for incident ${incidentId}: ${caller.role === 'customer' ? 'the customer was removed or the call ended' : 'the call ended'}`,
-      );
-      return [];
-    }
+      if (await this.isBlocked(tx, incidentId, caller)) {
+        this.logger.warn(
+          `App call ${payload.uuid ?? ''} for incident ${incidentId}: ${caller.role === 'customer' ? 'the customer was removed or the call ended' : 'the call ended'}`,
+        );
+        return [];
+      }
 
-    if (payload.uuid !== undefined && payload.from_user !== undefined) {
-      await this.recordAppCall(incidentId, payload.uuid, payload.from_user);
-    }
+      if (payload.uuid !== undefined && payload.from_user !== undefined) {
+        await this.recordAppCall(tx, incidentId, payload.uuid, payload.from_user);
+      }
 
-    return buildJoinConversationNcco(incidentId);
+      return buildJoinConversationNcco(incidentId);
+    });
   }
 
   // The leg is saved with the Vonage user of the caller (cust-<id> or agent-<id>) as its origin, so
   // that a hang-up can tell whose leg it is. It is not a phone number.
-  private async recordAppCall(incidentId: string, uuid: string, fromUser: string): Promise<void> {
-    await this.db.transaction(async (tx) => {
-      const [created] = await tx
-        .insert(communications)
-        .values({
-          incidentId,
-          channel: 'voice',
-          direction: 'inbound',
-          fromNumber: fromUser,
-          toNumber: null,
-          vonageUuid: uuid,
-          status: 'queued',
-        })
-        .onConflictDoNothing({ target: communications.vonageUuid })
-        .returning();
+  private async recordAppCall(
+    tx: DatabaseTransaction,
+    incidentId: string,
+    uuid: string,
+    fromUser: string,
+  ): Promise<void> {
+    const [created] = await tx
+      .insert(communications)
+      .values({
+        incidentId,
+        channel: 'voice',
+        direction: 'inbound',
+        fromNumber: fromUser,
+        toNumber: null,
+        vonageUuid: uuid,
+        status: 'queued',
+      })
+      .onConflictDoNothing({ target: communications.vonageUuid })
+      .returning();
 
-      const linked =
-        created ??
-        (
-          await tx
-            .update(communications)
-            .set({ incidentId, fromNumber: fromUser })
-            .where(and(eq(communications.vonageUuid, uuid), isNull(communications.incidentId)))
-            .returning()
-        )[0];
+    const linked =
+      created ??
+      (
+        await tx
+          .update(communications)
+          .set({ incidentId, fromNumber: fromUser })
+          .where(and(eq(communications.vonageUuid, uuid), isNull(communications.incidentId)))
+          .returning()
+      )[0];
 
-      if (linked) {
-        await publishCommunicationChange(tx, 'incident.communication_added', linked);
-      }
-    });
+    if (linked) {
+      await publishCommunicationChange(tx, 'incident.communication_added', linked);
+    }
   }
 
   private async findIncidentForCaller(
+    tx: DatabaseTransaction,
     caller: AuthActor,
     incidentId: string,
   ): Promise<Pick<IncidentRow, 'status'> | null> {
-    const query = this.db
+    const query = tx
       .select({ status: incidents.status })
       .from(incidents)
       .innerJoin(orders, eq(orders.id, incidents.orderId));
 
     const [row] =
       caller.role === 'customer'
-        ? await query.where(and(eq(incidents.id, incidentId), eq(orders.customerId, caller.id)))
+        ? await query
+            .where(and(eq(incidents.id, incidentId), eq(orders.customerId, caller.id)))
+            .for('update', { of: incidents })
         : await query
             .innerJoin(agents, eq(agents.id, caller.id))
-            .where(eq(incidents.id, incidentId));
+            .where(eq(incidents.id, incidentId))
+            .for('update', { of: incidents });
 
     return row ?? null;
   }

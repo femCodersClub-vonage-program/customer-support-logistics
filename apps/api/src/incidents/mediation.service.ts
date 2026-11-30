@@ -70,15 +70,20 @@ type StopTarget = 'end' | MediationParticipant;
 
 type CallAttempt = { ok: true; call: CommunicationRow } | { ok: false; error: VonageError };
 
-// The customer's leg comes from the browser and is named after their Vonage user. The driver's is
-// the call we placed to their phone, or the one they placed to the virtual number.
+// The customer's leg comes from the browser and is named after their Vonage user. Inbound app legs
+// saved before #95 have both numbers null (only customers joined from the browser then), so those
+// still match the customer. The driver's is the call we placed to their phone, or the one they
+// placed to the virtual number.
 function isLegOf(
   leg: CommunicationRow,
   participant: MediationParticipant,
   { customer, driver }: LockedIncident,
 ): boolean {
   if (participant === 'customer') {
-    return leg.fromNumber === vonageUserName({ role: 'customer', id: customer.id });
+    return (
+      leg.fromNumber === vonageUserName({ role: 'customer', id: customer.id }) ||
+      (leg.direction === 'inbound' && leg.fromNumber === null && leg.toNumber === null)
+    );
   }
 
   return driver !== null && (leg.toNumber === driver.phone || leg.fromNumber === driver.phone);
@@ -223,6 +228,10 @@ export class MediationService implements OnModuleInit {
     const parsed = parseMediationCallKey(call.idempotencyKey);
 
     if (parsed === null) {
+      return;
+    }
+
+    if ((await this.blocked(tx, parsed.incidentId)).driver) {
       return;
     }
 
@@ -468,6 +477,10 @@ export class MediationService implements OnModuleInit {
     }
 
     if (await this.driverJoined(tx, incidentId)) {
+      return;
+    }
+
+    if ((await this.blocked(tx, incidentId)).driver) {
       return;
     }
 
