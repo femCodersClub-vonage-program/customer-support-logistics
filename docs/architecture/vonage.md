@@ -237,8 +237,6 @@ Call controls ([#92]), in `apps/crm/src/components`:
 - **Call driver again.** It is the button of the driver's panel and does not depend on the call controls. It keeps working during the call, because the Server Action revalidates the page without remounting the call. The driver then shows as `ringing` again from the `member:invited` event.
 - **Confirmations** (`ConfirmDialog`). They are an `alertdialog` with `aria-modal`, a title and a description. Focus goes to **Cancel** when they open, stays inside while they are open, Escape cancels, and focus goes back to the button that opened them when they close. While a confirmation works, its buttons use `aria-disabled` instead of `disabled`, so the focus does not fall to the page and the focus trap and Escape keep working. A `409` or `502` is shown inside the dialog and the call is not touched.
 
-### Ending the call and removing a participant
-
 Two more agent-only endpoints in `MediationService` take people off the conversation while the incident stays `in_mediation` ([#84]). Both use `VonageService.hangupCall` (`PUT /v1/calls/:uuid`, `action: hangup`), the same call that [closing the call](#closing-the-call) uses, so the API does it and not the Client SDK: the server knows every leg of `inc-<id>` and doesn't depend on what the agent's browser can reach.
 
 | Route                                                            | What it does                                                                                             | Response |
@@ -256,8 +254,6 @@ Two more agent-only endpoints in `MediationService` take people off the conversa
 - **`403`:** the actor is not an agent. **`401`:** no session. **`404`:** the incident doesn't exist.
 - **`409`:** the incident is not `in_mediation`; or nothing is left to stop (no leg on the call and, for `end` and the driver, no call that may still come; for `remove`, none of that participant's legs); or the incident has no driver.
 - **`502`** (`BAD_GATEWAY`): Vonage failed to hang up at least one leg, whatever the cause (an error that is not from Vonage is also reported as `502`). The others are still hung up. The event is already stored, so the agent can try again; the legs that were already hung up answer `404` or `410` on the retry.
-
-The CRM buttons and confirmations and the confirmation SMS after closing are separate tasks.
 
 ### Closing the call
 
@@ -396,7 +392,6 @@ Confirm as well, since the SDK and Vonage docs don't say it clearly: that Vonage
 [#38]: https://github.com/femCodersClub-vonage-program/customer-support-logistics/issues/38
 [#39]: https://github.com/femCodersClub-vonage-program/customer-support-logistics/issues/39
 [#40]: https://github.com/femCodersClub-vonage-program/customer-support-logistics/issues/40
-[#84]: https://github.com/femCodersClub-vonage-program/customer-support-logistics/issues/84
 [#85]: https://github.com/femCodersClub-vonage-program/customer-support-logistics/issues/85
 [#91]: https://github.com/femCodersClub-vonage-program/customer-support-logistics/issues/91
 [#92]: https://github.com/femCodersClub-vonage-program/customer-support-logistics/issues/92
