@@ -27,8 +27,6 @@ describe('callReducer', () => {
     expect(run({ type: 'join' }, { type: 'leg', status: 'ANSWERED' }).status).toBe('connected');
   });
 
-<<<<<<< ours
-=======
   it("is connected when the agent's own member joins, without the leg being answered", () => {
     expect(run({ type: 'join' }, { type: 'joined' }).status).toBe('connected');
   });
@@ -38,7 +36,6 @@ describe('callReducer', () => {
     expect(run({ type: 'join' }, { type: 'ended' }, { type: 'joined' }).status).toBe('ended');
   });
 
->>>>>>> theirs
   it('goes to reconnecting and back only from connected', () => {
     const connected = run({ type: 'join' }, { type: 'leg', status: 'ANSWERED' });
 
@@ -50,15 +47,6 @@ describe('callReducer', () => {
   });
 
   it.each(['COMPLETED', 'FAILED', 'BUSY', 'TIMEOUT', 'CANCELLED', 'REJECTED'] as const)(
-<<<<<<< ours
-    'ends when the leg is %s',
-    (status) => {
-      expect(run({ type: 'join' }, { type: 'leg', status }).status).toBe('ended');
-    },
-  );
-
-  it('ends when the call is hung up', () => {
-=======
     'ends when the connected leg is %s',
     (status) => {
       expect(
@@ -89,7 +77,6 @@ describe('callReducer', () => {
   });
 
   it('ends, not fails, when the agent leaves before it was connected', () => {
->>>>>>> theirs
     expect(run({ type: 'join' }, { type: 'ended' }).status).toBe('ended');
   });
 

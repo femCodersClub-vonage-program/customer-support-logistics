@@ -45,15 +45,11 @@ export type CallClientLoader = () => Promise<CallClient>;
 
 const MEMBER_EVENT_KINDS: readonly string[] = ['member:invited', 'member:joined', 'member:left'];
 
-<<<<<<< ours
-const MEMBER_SNAPSHOT_STATES: readonly string[] = ['INVITED', 'JOINED', 'LEFT'];
-=======
 const STATE_BY_KIND: Record<MemberEventKind, MemberSnapshotState> = {
   'member:invited': 'INVITED',
   'member:joined': 'JOINED',
   'member:left': 'LEFT',
 };
->>>>>>> theirs
 
 export function conversationName(incidentId: string): string {
   return `inc-${incidentId}`;
@@ -77,17 +73,6 @@ export const loadVonageClient: CallClientLoader = async () => {
     getConversationId: async (incidentId) =>
       (await client.getConversation(conversationName(incidentId))).id,
     getMembers: async (conversationId) => {
-<<<<<<< ours
-      const page = await client.getConversationMembers(conversationId, { pageSize: 100 });
-
-      // Only the user name and the state are read: a member also carries the phone number of
-      // the driver, which must never reach the screen.
-      return page.members.flatMap(({ user, state }) =>
-        user !== null && user !== undefined && MEMBER_SNAPSHOT_STATES.includes(state)
-          ? [{ userName: user.name, state: state as MemberSnapshotState }]
-          : [],
-      );
-=======
       // The state of each member is the last member event of the conversation. It is read from
       // the events, not from the members: a member also carries the phone number of the driver,
       // which the token of the agent is not allowed to list and which must never reach the screen.
@@ -107,7 +92,6 @@ export const loadVonageClient: CallClientLoader = async () => {
       }
 
       return Array.from(states, ([userName, state]) => ({ userName, state }));
->>>>>>> theirs
     },
     on: (event, callback) => {
       if (event !== 'memberEvent') {

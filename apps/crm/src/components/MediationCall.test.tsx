@@ -140,8 +140,6 @@ describe('MediationCall', () => {
       expect(screen.getByRole('button', { name: 'Join again' })).toBeEnabled();
     });
 
-<<<<<<< ours
-=======
     it('is connected when the agent joins the conversation, even without the leg answered', async () => {
       const { memberEvent, join } = renderCall();
 
@@ -164,7 +162,6 @@ describe('MediationCall', () => {
       expect(screen.getByRole('status')).toHaveTextContent('Connecting…');
     });
 
->>>>>>> theirs
     it('reconnects when the media drops and comes back', async () => {
       const { emit, join } = renderCall();
 
@@ -191,8 +188,6 @@ describe('MediationCall', () => {
       expect(screen.getByRole('button', { name: 'Join again' })).toBeEnabled();
     });
 
-<<<<<<< ours
-=======
     it('says the call is not available when the leg ends before it was connected', async () => {
       const { emit, join } = renderCall();
 
@@ -205,7 +200,6 @@ describe('MediationCall', () => {
       expect(screen.getByRole('alert')).toHaveTextContent('ended for everyone');
     });
 
->>>>>>> theirs
     it('says when the call is not available', async () => {
       const { ApiError } = await import('@csl/api-client');
 
@@ -345,11 +339,7 @@ describe('MediationCall', () => {
       );
     });
 
-<<<<<<< ours
-    it('keeps working from the events when the members cannot be read', async () => {
-=======
     it('keeps ignoring other conversations when the members cannot be read', async () => {
->>>>>>> theirs
       const { emit, memberEvent, client } = await joined();
 
       client.getMembers.mockRejectedValue(new Error('forbidden'));
@@ -357,9 +347,6 @@ describe('MediationCall', () => {
       await waitFor(() => expect(client.getMembers).toHaveBeenCalled());
 
       await memberEvent('member:joined', CUSTOMER);
-<<<<<<< ours
-
-=======
       expect(within(participant('Lucía Pérez')).getByText('Connected')).toBeInTheDocument();
 
       await emit('memberEvent', {
@@ -384,7 +371,6 @@ describe('MediationCall', () => {
       });
 
       expect(client.getMembers).not.toHaveBeenCalled();
->>>>>>> theirs
       expect(within(participant('Lucía Pérez')).getByText('Connected')).toBeInTheDocument();
     });
   });
@@ -420,8 +406,6 @@ describe('MediationCall', () => {
       }
     });
 
-<<<<<<< ours
-=======
     function deferred<T>() {
       let resolve!: (value: T) => void;
       const promise = new Promise<T>((done) => {
@@ -484,7 +468,6 @@ describe('MediationCall', () => {
       expect(listenerCount()).toBe(0);
     });
 
->>>>>>> theirs
     it('hangs up and closes the session when the agent leaves the page', async () => {
       const { client, join, unmount, listenerCount } = renderCall();
 
