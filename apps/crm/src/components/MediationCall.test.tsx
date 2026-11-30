@@ -140,6 +140,31 @@ describe('MediationCall', () => {
       expect(screen.getByRole('button', { name: 'Join again' })).toBeEnabled();
     });
 
+<<<<<<< ours
+=======
+    it('is connected when the agent joins the conversation, even without the leg answered', async () => {
+      const { memberEvent, join } = renderCall();
+
+      await join();
+      await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Connecting…'));
+
+      await memberEvent('member:joined', OWN);
+
+      expect(screen.getByRole('status')).toHaveTextContent('Connected');
+      expect(within(participant('You (support agent)')).getByText('Connected')).toBeInTheDocument();
+    });
+
+    it('does not connect because somebody else joined', async () => {
+      const { memberEvent, join } = renderCall();
+
+      await join();
+      await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Connecting…'));
+      await memberEvent('member:joined', CUSTOMER);
+
+      expect(screen.getByRole('status')).toHaveTextContent('Connecting…');
+    });
+
+>>>>>>> theirs
     it('reconnects when the media drops and comes back', async () => {
       const { emit, join } = renderCall();
 
@@ -166,6 +191,21 @@ describe('MediationCall', () => {
       expect(screen.getByRole('button', { name: 'Join again' })).toBeEnabled();
     });
 
+<<<<<<< ours
+=======
+    it('says the call is not available when the leg ends before it was connected', async () => {
+      const { emit, join } = renderCall();
+
+      await join();
+      await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Connecting…'));
+      await emit('legStatusUpdate', 'call-1', 'leg-1', 'COMPLETED');
+
+      expect(screen.getByRole('status')).toHaveTextContent("Couldn't connect");
+      expect(screen.getByRole('alert')).toHaveTextContent("The call isn't available");
+      expect(screen.getByRole('alert')).toHaveTextContent('ended for everyone');
+    });
+
+>>>>>>> theirs
     it('says when the call is not available', async () => {
       const { ApiError } = await import('@csl/api-client');
 
@@ -305,7 +345,11 @@ describe('MediationCall', () => {
       );
     });
 
+<<<<<<< ours
     it('keeps working from the events when the members cannot be read', async () => {
+=======
+    it('keeps ignoring other conversations when the members cannot be read', async () => {
+>>>>>>> theirs
       const { emit, memberEvent, client } = await joined();
 
       client.getMembers.mockRejectedValue(new Error('forbidden'));
@@ -313,7 +357,34 @@ describe('MediationCall', () => {
       await waitFor(() => expect(client.getMembers).toHaveBeenCalled());
 
       await memberEvent('member:joined', CUSTOMER);
+<<<<<<< ours
 
+=======
+      expect(within(participant('Lucía Pérez')).getByText('Connected')).toBeInTheDocument();
+
+      await emit('memberEvent', {
+        kind: 'member:joined',
+        conversationId: 'CON-other',
+        userName: DRIVER,
+      });
+      expect(within(participant('Marc Soler')).getByText('Invited')).toBeInTheDocument();
+    });
+
+    it('accepts the events of any conversation when its id cannot be found', async () => {
+      const { emit, client } = await joined();
+
+      client.getConversationId.mockRejectedValue(new Error('not found'));
+      await emit('legStatusUpdate', 'call-1', 'leg-1', 'ANSWERED');
+      await waitFor(() => expect(client.getConversationId).toHaveBeenCalled());
+
+      await emit('memberEvent', {
+        kind: 'member:joined',
+        conversationId: 'CON-any',
+        userName: CUSTOMER,
+      });
+
+      expect(client.getMembers).not.toHaveBeenCalled();
+>>>>>>> theirs
       expect(within(participant('Lucía Pérez')).getByText('Connected')).toBeInTheDocument();
     });
   });
@@ -349,6 +420,71 @@ describe('MediationCall', () => {
       }
     });
 
+<<<<<<< ours
+=======
+    function deferred<T>() {
+      let resolve!: (value: T) => void;
+      const promise = new Promise<T>((done) => {
+        resolve = done;
+      });
+
+      return { promise, resolve };
+    }
+
+    it('does not join when the agent leaves the page while the token is requested', async () => {
+      const token = deferred<Awaited<ReturnType<typeof api.createClientToken>>>();
+
+      vi.mocked(api.createClientToken).mockReturnValue(token.promise);
+      const { client, join, unmount } = renderCall();
+
+      await join();
+      unmount();
+      token.resolve({
+        token: 'token-1',
+        userName: OWN,
+        expiresAt: new Date(Date.now() + 15 * 60_000).toISOString(),
+      });
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      expect(client.createSession).not.toHaveBeenCalled();
+      expect(client.serverCall).not.toHaveBeenCalled();
+    });
+
+    it('closes the session when the agent leaves the page while it is opened', async () => {
+      const session = deferred<unknown>();
+      const { client, join, unmount } = renderCall();
+
+      client.createSession.mockReturnValue(session.promise);
+      await join();
+      await waitFor(() => expect(client.createSession).toHaveBeenCalled());
+      unmount();
+      session.resolve('session-1');
+
+      await waitFor(() => expect(client.deleteSession).toHaveBeenCalled());
+      expect(client.serverCall).not.toHaveBeenCalled();
+    });
+
+    it('hangs up the call that was being placed when the agent leaves the page', async () => {
+      const call = deferred<string>();
+      const { client, join, unmount, listenerCount } = renderCall();
+
+      client.serverCall.mockReturnValue(call.promise);
+      await join();
+      await waitFor(() => expect(client.serverCall).toHaveBeenCalled());
+      unmount();
+
+      expect(client.hangup).not.toHaveBeenCalled();
+
+      call.resolve('call-late');
+
+      await waitFor(() => expect(client.hangup).toHaveBeenCalledWith('call-late'));
+      expect(client.deleteSession).toHaveBeenCalled();
+      expect(listenerCount()).toBe(0);
+    });
+
+>>>>>>> theirs
     it('hangs up and closes the session when the agent leaves the page', async () => {
       const { client, join, unmount, listenerCount } = renderCall();
 
