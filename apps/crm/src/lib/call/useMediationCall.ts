@@ -29,6 +29,8 @@ export interface MediationCall {
   call: CallState;
   participants: ParticipantsState;
   join: () => Promise<void>;
+  leave: () => Promise<void>;
+  toggleMute: () => Promise<void>;
 }
 
 interface Connection {
@@ -85,8 +87,10 @@ export function useMediationCall(
   // attempt) makes the one still waiting for the token, the SDK or the call stop where it is.
   const attemptRef = useRef(0);
   const statusRef = useRef(call.status);
+  const mutedRef = useRef(call.muted);
 
   statusRef.current = call.status;
+  mutedRef.current = call.muted;
 
   const scheduleRefresh = useCallback(
     (connection: Connection, expiresAt: string) => {
@@ -118,7 +122,7 @@ export function useMediationCall(
     // The agent's own member joining means they are in the call, even if the SDK never sends
     // the `ANSWERED` status of their leg.
     if (kind === 'member:joined' && userName === ownUserName) {
-      dispatchCall({ type: 'joined' });
+      dispatchCall({ type: 'joined', at: Date.now() });
     }
   }, []);
 
@@ -188,7 +192,7 @@ export function useMediationCall(
               return;
             }
 
-            dispatchCall({ type: 'leg', status });
+            dispatchCall({ type: 'leg', status, at: Date.now() });
 
             if (status === 'ANSWERED') {
               void syncConversation(connection);
@@ -343,6 +347,37 @@ export function useMediationCall(
     }
   }, [incidentId, listen, loadClient, requestMic, scheduleRefresh]);
 
+  const leave = useCallback(async () => {
+    attemptRef.current += 1;
+
+    const connection = connectionRef.current;
+    const callId = callIdRef.current;
+
+    if (connection !== null && callId !== null) {
+      await connection.client.hangup(callId).catch(() => undefined);
+    }
+
+    dispatchCall({ type: 'ended' });
+  }, []);
+
+  const toggleMute = useCallback(async () => {
+    const connection = connectionRef.current;
+    const callId = callIdRef.current;
+
+    if (connection === null || callId === null) {
+      return;
+    }
+
+    const muted = !mutedRef.current;
+
+    try {
+      await (muted ? connection.client.mute(callId) : connection.client.unmute(callId));
+      dispatchCall({ type: 'muted', muted });
+    } catch {
+      return;
+    }
+  }, []);
+
   useEffect(() => {
     if (!isCallActive(call.status) && connectionRef.current !== null) {
       close(connectionRef.current);
@@ -382,5 +417,5 @@ export function useMediationCall(
     [call.status, participantsState],
   );
 
-  return { call, participants, join };
+  return { call, participants, join, leave, toggleMute };
 }

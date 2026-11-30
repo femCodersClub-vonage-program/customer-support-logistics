@@ -195,7 +195,7 @@ The customer (PWA, `/call/:id`) and the agent (CRM) join `inc-<id>` with the Von
 | `POST /vonage/client-token` | Customers and agents | With `{ incidentId }`: creates the Vonage user if it doesn't exist yet, and signs a JWT for it with the application private key, valid for 15 minutes | `201` with `{ token, userName, expiresAt }` |
 
 - **Users.** Each customer and agent has one Vonage user, named `cust-<id>` or `agent-<id>` (`apps/api/src/vonage/vonage-users.ts`). The API creates it on the first token and treats Vonage's `409` (the name already exists) as success, so nothing is stored in our database.
-- **JWT.** `sub` is the user name. The ACLs are only those needed to start, control and hang up a call, plus conversation events, which `mute` needs (`CLIENT_TOKEN_ACL` in `apps/api/src/vonage/client-token.ts`). The members of a conversation are not in the ACL, because they carry the driver's phone number.
+- **JWT.** `sub` is the user name. The ACLs are only those needed to start, control and hang up a call, plus conversation events, which `mute` needs (`CUSTOMER_TOKEN_ACL` in `apps/api/src/vonage/client-token.ts`). Agents also get `GET /*/conversations/*/members` (`AGENT_TOKEN_ACL`), which the CRM's participants panel reads. Customers never get it, because the members carry the driver's phone number.
 - **Who gets one.** A customer only gets a token for an incident on one of their orders (`404` otherwise), an agent for any incident, and the incident must be `in_mediation` (`409` otherwise). `502` means Vonage didn't create the user.
 - **The call.** The browser starts the call with `serverCall({ incidentId })`. Vonage asks the answer URL with `endpoint_type: app`, the caller's user name in `from_user` and the context in `custom_data`. The answer URL joins the call to `inc-<id>` only if the incident is `in_mediation` and `from_user` is the customer who owns it or an existing agent. Any other call gets `[]` and hangs up, so a valid token for one incident can't join another incident's conversation.
 - **Recording.** Before joining it, the answer URL stores the call as an inbound voice `Communication` of the incident, with the leg's `uuid` as `vonageUuid`. If an event webhook stored it first without an incident, it links it. This way the API knows every leg of `inc-<id>` when it closes the call.
@@ -227,16 +227,15 @@ While the incident is `in_mediation`, the page also lets the agent join the call
 - **Participants.** The panel shows the agent, the customer and the driver, each with a state (`invited`, `ringing`, `connected`, `left`) and a channel (browser or phone). The states come from the `member:invited`, `member:joined` and `member:left` events of the conversation (`conversationEvent`), so they change without reloading. Whoever joined before the agent is read once from the member events of the conversation (`getConversationEvents`), and a live event always wins over that reading. Events of other conversations are ignored. A phone member that is invited is shown as `ringing`. Someone else joining or leaving is announced in an `aria-live="polite"` region.
 - **Roles and numbers.** The role of a member comes from its Vonage user name: `agent-<id>` (the agent themselves), `cust-<id>` (the customer), anything else (the driver, who comes in by phone and has no user of ours). The channel follows from the role. Only the user name and the kind of the event are read, so a phone number never reaches the screen.
 
-The call controls (mute, duration, leave, **End call for everyone** and **Remove participant**) are still _planned_.
+Call controls ([#92]), in `apps/crm/src/components`:
 
-- **SDK.** `@vonage/client-sdk` is loaded with a dynamic `import()` in `lib/call/call-client.ts`, which only this page uses. It is a separate chunk (about 293 kB gzipped) that is not in the first load of any route, and not in the other CRM pages at all. The rest of the code works with the small `CallClient` interface, which the tests replace.
-- **Session.** **Join call** asks for the microphone, gets the agent's JWT with `POST /vonage/client-token` (`{ incidentId }`), opens the session and calls `serverCall({ incidentId })`. The answer URL joins the agent to `inc-<id>`. The session is refreshed with `refreshSession` one minute before the token expires, and closed (with a hang up) when the agent leaves the page.
-- **Microphone.** The page explains it before the browser asks. If it is denied, a help message shows how to allow it in Chrome or Edge, Firefox and Safari, and the rest of the page keeps working.
-- **Connection state.** `connecting`, `connected`, `reconnecting` and `ended` (plus `failed`, with its message) are in a `role="status"` region. `connected` comes from `legStatusUpdate` with `ANSWERED`; `reconnecting` from the SDK's `reconnecting` and `callMediaReconnecting`, which the SDK resolves by itself when the network is back. If the media is lost for good, **Join again** is offered.
-- **Participants.** The panel shows the agent, the customer and the driver, each with a state (`invited`, `ringing`, `connected`, `left`) and a channel (browser or phone). The states come from the `member:invited`, `member:joined` and `member:left` events of the conversation (`conversationEvent`), so they change without reloading. Whoever joined before the agent is read once with `getConversationMembers`, and a live event always wins over that reading. Events of other conversations are ignored. A phone member that is invited is shown as `ringing`. Someone else joining or leaving is announced in an `aria-live="polite"` region.
-- **Roles and numbers.** The role of a member comes from its Vonage user name: `agent-<id>` (the agent themselves), `cust-<id>` (the customer), anything else (the driver, who comes in by phone and has no user of ours). The channel follows from the role. Only the user name and the state are read from a member, so a phone number never reaches the screen.
-
-The call controls (mute, duration and leave) are still _planned_.
+- **Mute.** A toggle with `aria-pressed`, which calls `mute` and `unmute` of the SDK on the agent's own call. If the SDK fails, the state does not change.
+- **Duration.** It counts from the first `ANSWERED` of the agent's leg and is outside the `role="status"` region, so a screen reader does not read it every second. The `<time>` element has the ISO duration.
+- **Leave the call.** Hangs up the agent's leg (`hangup`). The customer and the driver stay on the call, and the agent can join again.
+- **End call for everyone.** Always available while the incident is in mediation, also before joining. After a confirmation, a Server Action calls `POST /incidents/:id/mediation/end`, which hangs up every leg. The browser then closes its own side without waiting for the event. Once the call is ended for everyone nobody can join the conversation again, because the answer URL hangs up straight away, until the mediation is started again with `POST /incidents/:id/mediation`, which adds `mediation_reopened` and calls the driver again. That is why the join button then says **Reopen the call and join** and starts the mediation first. The page knows it from the timeline (more `mediation_call_ended` than `mediation_reopened`), so it also works after a reload.
+- **Remove participant.** Shown for the customer and the driver while they are `ringing` or `connected`, never for the agent. After a confirmation, a Server Action calls `POST /incidents/:id/mediation/participants/:participant/remove` with `customer` or `driver`.
+- **Call driver again.** It is the button of the driver's panel and does not depend on the call controls. It keeps working during the call, because the Server Action revalidates the page without remounting the call. The driver then shows as `ringing` again from the `member:invited` event.
+- **Confirmations** (`ConfirmDialog`). They are an `alertdialog` with `aria-modal`, a title and a description. Focus goes to **Cancel** when they open, stays inside while they are open, Escape cancels, and focus goes back to the button that opened them when they close. While a confirmation works, its buttons use `aria-disabled` instead of `disabled`, so the focus does not fall to the page and the focus trap and Escape keep working. A `409` or `502` is shown inside the dialog and the call is not touched.
 
 Two more agent-only endpoints in `MediationService` take people off the conversation while the incident stays `in_mediation` ([#84]). Both use `VonageService.hangupCall` (`PUT /v1/calls/:uuid`, `action: hangup`), the same call that [closing the call](#closing-the-call) uses, so the API does it and not the Client SDK: the server knows every leg of `inc-<id>` and doesn't depend on what the agent's browser can reach.
 
@@ -247,16 +246,14 @@ Two more agent-only endpoints in `MediationService` take people off the conversa
 
 - **Which legs.** The voice `Communication`s of the incident that are `queued` or `in_progress` and have a Vonage call id; a `queued` one is a call that is still ringing. The customer's legs are the ones from `cust-<customerId>` (the browser leg stored by the answer URL, see [Joining from the browser](#joining-from-the-browser)); the driver's are the calls to their phone and the ones they placed to the virtual number. The agent's own leg only goes with `end`.
 - **Identifying the participant.** By role in the path, not by Vonage call id, so the CRM never handles Vonage ids and can't ask the API to hang up a call of another incident. Any other value answers `400`.
-- **What is stored.** Each request adds one `IncidentEvent` to the timeline, written by the agent: `mediation_call_ended` for `end`, or `participant_removed` with the participant (`customer` or `driver`) as `reason`. The incident status and the legs don't change: the voice event webhook marks each leg `completed` when Vonage reports it, as with any other call. A repeated request doesn't add a second event, and it hangs up again, which is harmless because `hangupCall` treats Vonage's `404` and `410` as a call that had already ended.
+- **What is stored.** Each request adds one `IncidentEvent` to the timeline, written by the agent: `mediation_call_ended` for `end`, or `participant_removed` with the participant (`customer` or `driver`) as `reason`. The incident status and the legs don't change: the voice event webhook marks each leg `completed` when Vonage reports it, as with any other call. A repeated request doesn't add a second event, and it hangs up again, which is harmless because `hangupCall` treats a call that had already ended as hung up. Only legs that are `in_progress`, or `queued` for less than `STALE_QUEUED_CALL_MS`, are hung up, so a leg whose `completed` webhook was lost doesn't make every request fail.
 - **Who stays out.** The marker is checked everywhere someone could come back: the answer URL doesn't join a removed customer, nor anyone (the agent included) after `end`, and doesn't join a driver who calls the virtual number or presses `1`, if the driver was removed or the call ended. `POST …/driver-call` answers `409` (`The mediation call has ended` or `The driver was removed from the call`).
 - **Reopening after `end`.** A new `POST …/mediation` on an ended call adds a `mediation_reopened` event, so the call is ended while there are more `mediation_call_ended` events than `mediation_reopened` ones. Counting instead of comparing timestamps is safe because both events are only written under the lock of the incident, and each one only when the call is in the other state. After reopening, the customer, the agent and the driver can join again and the agent can call the driver with `POST …/driver-call`. The scheduled call, its retries and the SMS (`call-soon`, invitation, fallback) are not sent again: their idempotency keys are per incident.
 - **Removals are permanent for the incident.** Reopening doesn't undo `participant_removed`: a removed participant can't join again and a removed driver is not called again. There is no endpoint to let a participant back in.
 - **Pending driver calls.** `end` and removing the driver also cancel the reservations of a call that is still being placed (`pending`, no Vonage id yet): they are marked `failed`, and if Vonage had already created that call when the end came, the job hangs it up as soon as it gets its id. The retry job checks the marker before it reserves a call, so the scheduled call and the retries are not placed. The request is also accepted when no leg is on the call yet but the driver hasn't joined or given up, which is exactly when a call may still be coming.
 - **`403`:** the actor is not an agent. **`401`:** no session. **`404`:** the incident doesn't exist.
 - **`409`:** the incident is not `in_mediation`; or nothing is left to stop (no leg on the call and, for `end` and the driver, no call that may still come; for `remove`, none of that participant's legs); or the incident has no driver.
-- **`502`** (`BAD_GATEWAY`): Vonage failed to hang up at least one leg, whatever the cause (an error that is not from Vonage is also reported as `502`). The others are still hung up. The event is already stored, so the agent can try again; the legs that were already hung up answer `404` or `410` on the retry.
-
-The CRM buttons and confirmations and the confirmation SMS after closing are separate tasks.
+- **`502`** (`BAD_GATEWAY`): Vonage failed to hang up at least one leg, whatever the cause (an error that is not from Vonage is also reported as `502`). The others are still hung up. The event is already stored, so the agent can try again; the legs that were already hung up count as hung up on the retry.
 
 ### Closing the call
 
@@ -281,8 +278,10 @@ When the status moves to `resolved` or `escalated` (from the mediation form or f
 
 After the commit, `BackgroundTasks` (`apps/api/src/common/background`):
 
-- hangs up each of those calls with `hangupCall` (`PUT /v1/calls/:uuid`, `action: hangup`). Vonage's `404` or `410` means the call had already ended. When every leg hangs up, the conversation `inc-<id>` ends for everyone;
+- hangs up each of those calls with `hangupCall` (`PUT /v1/calls/:uuid`, `action: hangup`). Vonage's `404` or `410` means the call had already ended. For any other error, `hangupCall` reads the call (`GET /v1/calls/:uuid`) and treats it as hung up when its status is final (`completed`, `busy`, `cancelled`, `failed`, `rejected`, `timeout` or `unanswered`). When every leg hangs up, the conversation `inc-<id>` ends for everyone;
 - sends each SMS in the recipient's `locale`. When Vonage accepts it, the `Communication` gets the message id and moves to `queued`, and the status webhook updates it from there. When Vonage rejects it (`4xx`, or Vonage disabled), it moves to `failed`. A timeout or a `5xx` leaves it in `pending`, because the SMS may have been sent.
+
+From the call, the agent can also end it before recording the outcome: **End call for everyone** (`POST /incidents/:id/mediation/end`, `204`) hangs up every leg of `inc-<id>` and leaves the incident in `in_mediation`, so the agent still closes it with the form above. **Remove participant** (`POST /incidents/:id/mediation/participants/customer|driver/remove`, `204`) hangs up only that leg. Both add an `IncidentEvent` to the timeline (`mediation_call_ended` and `participant_removed`).
 
 A Vonage failure never undoes the status change: it is logged and visible in the timeline. The agent's note is not sent. Patching the same status again returns `409` (`INVALID_TRANSITION`), so nothing is sent twice. Moving an escalated incident to `resolved` later sends the resolution SMS.
 
@@ -334,6 +333,31 @@ With the tunnel and the application set up, a driver in the database whose phone
 
 Check as well, since the docs don't say it: that the `GET` answer webhook carries the JWT, that `payload_hash` is hex, and that an empty NCCO (`[]`) hangs up.
 
+### Three-way call with the agent in the CRM
+
+This is the end-to-end check for [#92]. You need the setup of the checks above (tunnel, Vonage application, API, client and CRM running), with HTTPS for the microphone on all three:
+
+- **The agent:** the CRM in desktop Chrome, logged in as an agent.
+- **The customer:** the PWA in Chrome on Android or Safari on iPhone, logged in as the customer who owns the incident (see [testing the PWA on a phone](../pwa.md#testing-on-a-phone)).
+- **The driver:** a real phone, whose number belongs to the driver of the order.
+- An incident in `notified`, with the driver's number in the database.
+
+1. **Start the mediation.** In the CRM, open `/incidents/<id>/mediation` and click **Start mediation**. The driver's phone rings. The driver's card shows "Ringing".
+2. **Driver answers.** Press `1` on the phone. The driver's card shows "Connected".
+3. **Customer joins.** In the PWA, open `/call/<id>` and tap **Join the call**. The customer's card shows "Connected" in the CRM in under 2 seconds.
+4. **Agent joins.** In the CRM, click **Join call** and allow the microphone. The status goes from "Connecting…" to "Connected" and the duration starts. **The three of them hear each other.**
+5. **Mute.** Click **Mute microphone**. The button shows as pressed, and the customer and the driver stop hearing the agent but still hear each other. Click it again.
+6. **Duration.** It keeps counting, and a screen reader (VoiceOver or NVDA) does not read it every second.
+7. **Call the driver again.** Ask the driver to hang up. Their card shows "Left". Click **Call driver again**: the card shows "Ringing", the driver presses `1`, and the call continues without the agent being disconnected.
+8. **Remove the driver.** Click **Remove the driver from the call**. The dialog opens with the focus on **Cancel**. Cancel it: nothing changes and the focus goes back to the button. Open it again and confirm: the driver's phone hangs up, their card shows "Left", and the customer and the agent stay on the call.
+9. **Leave.** Click **Leave the call**. The status says "Call ended". The customer is still on the call. Click **Join again** to come back.
+10. **End for everyone.** Click **End call for everyone** and cancel. Nothing happens. Click it again and confirm: **the three legs hang up**. The agent says "Call ended", the PWA says that support ended the call, and the driver's phone hangs up. The incident stays in `in_mediation`.
+11. **Reopen.** The button now says **Reopen the call and join** and the page says that the call was ended for everyone. Click it: the driver's phone rings again, the agent joins, and the customer can join again from the PWA.
+12. **Close it.** Record the outcome with **Close the mediation** and check the SMS in the timeline.
+13. **Another incident.** Join the conversation of an incident that is not in `in_mediation`: the token request answers `409` and the CRM says that the call is not available. A call to `inc-<id>` with a token of a user that does not belong to the incident hangs up straight away because of the answer URL check; the e2e tests in `apps/api/test/webhooks.e2e-spec.ts` cover it.
+14. **Keyboard and screen reader.** Do steps 5, 8 and 10 with the keyboard only. Tab reaches every control, the dialogs keep the focus inside and Escape closes them, and every button has a name.
+15. **Bundle.** Run `pnpm --filter @csl/crm run build`. The SDK is in its own chunk that only the mediation route references.
+
 ### Three-way call from the browser
 
 This is the manual check for [#36]. You need:
@@ -370,3 +394,4 @@ Confirm as well, since the SDK and Vonage docs don't say it clearly: that Vonage
 [#40]: https://github.com/femCodersClub-vonage-program/customer-support-logistics/issues/40
 [#85]: https://github.com/femCodersClub-vonage-program/customer-support-logistics/issues/85
 [#91]: https://github.com/femCodersClub-vonage-program/customer-support-logistics/issues/91
+[#92]: https://github.com/femCodersClub-vonage-program/customer-support-logistics/issues/92

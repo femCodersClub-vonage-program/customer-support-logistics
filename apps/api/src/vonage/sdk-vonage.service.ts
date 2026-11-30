@@ -25,6 +25,7 @@ import type {
   VerificationCheck,
   VonageService,
 } from './vonage.service.js';
+import type { AuthRole } from '@csl/contracts';
 import type { Locale } from '@csl/shared-types';
 
 export const VERIFY_BRAND = 'CSL Support';
@@ -56,6 +57,16 @@ const CHECK_OUTCOME_BY_STATUS: Partial<Record<number, VerificationCheck['status'
 function toVonageNumber(phone: string): string {
   return phone.replace(/^\+/, '');
 }
+
+const ENDED_CALL_STATUSES: readonly string[] = [
+  'completed',
+  'busy',
+  'cancelled',
+  'failed',
+  'rejected',
+  'timeout',
+  'unanswered',
+];
 
 interface Attempt<T> {
   operation: VonageOperation;
@@ -119,16 +130,36 @@ export class SdkVonageService implements VonageService {
   }
 
   async hangupCall(callId: string): Promise<void> {
-    await this.attempt<'hung_up' | 'already_ended'>({
-      operation: 'hangupCall',
-      target: `call ${callId}`,
-      request: async () => {
-        await this.client.voice.hangupCall(callId);
-        return 'hung_up';
-      },
-      recover: ({ status }) =>
-        status === HttpStatus.NOT_FOUND || status === HttpStatus.GONE ? 'already_ended' : undefined,
-    });
+    try {
+      await this.attempt<'hung_up' | 'already_ended'>({
+        operation: 'hangupCall',
+        target: `call ${callId}`,
+        request: async () => {
+          await this.client.voice.hangupCall(callId);
+          return 'hung_up';
+        },
+        recover: ({ status }) =>
+          status === HttpStatus.NOT_FOUND || status === HttpStatus.GONE
+            ? 'already_ended'
+            : undefined,
+      });
+    } catch (error) {
+      if (await this.callEnded(callId)) {
+        this.logger.log(`hangupCall to call ${callId} found it already ended`);
+        return;
+      }
+
+      throw error;
+    }
+  }
+
+  private async callEnded(callId: string): Promise<boolean> {
+    try {
+      const { status } = await this.client.voice.getCall(callId);
+      return status !== undefined && ENDED_CALL_STATUSES.includes(status);
+    } catch {
+      return false;
+    }
   }
 
   async startVerification(
@@ -257,8 +288,8 @@ export class SdkVonageService implements VonageService {
     });
   }
 
-  async createClientToken(userName: string): Promise<ClientToken> {
-    return this.signClientToken(userName);
+  async createClientToken(userName: string, role: AuthRole): Promise<ClientToken> {
+    return this.signClientToken(userName, role);
   }
 
   private async attempt<T>({ operation, target, request, recover }: Attempt<T>): Promise<T> {
