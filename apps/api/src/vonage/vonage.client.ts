@@ -26,6 +26,7 @@ export interface VonageClient {
     }): Promise<{ uuid: string }>;
     transferCallWithNCCO(uuid: string, ncco: NccoAction[]): Promise<void>;
     hangupCall(uuid: string): Promise<void>;
+    getCall(uuid: string): Promise<{ status?: string }>;
   };
   verify2: {
     newRequest(params: {

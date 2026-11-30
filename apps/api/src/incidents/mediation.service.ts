@@ -564,7 +564,13 @@ export class MediationService implements OnModuleInit {
         and(
           eq(communications.incidentId, id),
           eq(communications.channel, 'voice'),
-          inArray(communications.status, ['queued', 'in_progress']),
+          or(
+            eq(communications.status, 'in_progress'),
+            and(
+              eq(communications.status, 'queued'),
+              gt(communications.createdAt, new Date(Date.now() - STALE_QUEUED_CALL_MS)),
+            ),
+          ),
           isNotNull(communications.vonageUuid),
         ),
       );
