@@ -211,7 +211,7 @@
 
 .call-stage__card--highlight {
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 2px rgb(135 30 255 / 22%);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary) 22%, transparent);
 }
 
 .call-stage__avatar {
@@ -256,6 +256,10 @@
 .call-stage__icon {
   flex-shrink: 0;
   color: var(--color-dark-text-muted);
+}
+
+.call-stage__icon--muted {
+  color: var(--color-alert);
 }
 
 .call-footer {

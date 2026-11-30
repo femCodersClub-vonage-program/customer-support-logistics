@@ -46,6 +46,7 @@ const incident: IncidentDetail = {
     routeId: null,
     address: 'Main Street 10',
     status: 'failed',
+    createdAt: '2026-11-14T10:00:00.000Z',
   },
   customer: {
     id: '44444444-4444-4444-8444-444444444444',

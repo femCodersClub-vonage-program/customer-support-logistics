@@ -101,17 +101,25 @@ describe('/call/:id', () => {
     expect(status()).toHaveTextContent('Connection lost. Reconnecting…');
   });
 
-  it('mutes the microphone with a toggle button', async () => {
+  it('mutes and unmutes the microphone with a toggle button', async () => {
     await joinCall();
 
     const mute = screen.getByRole('button', { name: 'Mute microphone' });
 
     expect(mute).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByText('Microphone active')).toBeInTheDocument();
 
     fireEvent.click(mute);
 
     await waitFor(() => expect(mute).toHaveAttribute('aria-pressed', 'true'));
     expect(fake.client.mute).toHaveBeenCalledWith('call-1');
+    expect(screen.getByText('Microphone muted')).toBeInTheDocument();
+
+    fireEvent.click(mute);
+
+    await waitFor(() => expect(mute).toHaveAttribute('aria-pressed', 'false'));
+    expect(fake.client.unmute).toHaveBeenCalledWith('call-1');
+    expect(screen.getByText('Microphone active')).toBeInTheDocument();
   });
 
   it('hangs up and goes back to the incident', async () => {

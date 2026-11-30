@@ -54,6 +54,31 @@ describe('createVonageService', () => {
     });
   });
 
+  it('passes optional VONAGE_VOICE_NUMBER to outbound calls while keeping VONAGE_VIRTUAL_NUMBER for SMS', async () => {
+    const send = vi.fn().mockResolvedValue({ messageUUID: 'msg-1' });
+    const createOutboundCall = vi.fn().mockResolvedValue({ uuid: 'call-1' });
+    const createClient = vi.fn(
+      () =>
+        ({
+          messages: { send },
+          voice: { createOutboundCall },
+        }) as unknown as VonageClient,
+    );
+
+    const service = createVonageService(
+      configFor({ ...VONAGE_ENV, VONAGE_VOICE_NUMBER: '+447700900000' }),
+      createClient,
+    );
+
+    await service.sendSms('+34611000009', 'Hola');
+    await service.createCall('+34611000009', [{ action: 'conversation', name: 'inc-1' }]);
+
+    expect(send).toHaveBeenCalledWith(expect.objectContaining({ from: '34600000000' }));
+    expect(createOutboundCall).toHaveBeenCalledWith(
+      expect.objectContaining({ from: { type: 'phone', number: '447700900000' } }),
+    );
+  });
+
   it('is disabled when VONAGE_ENABLED is false', () => {
     const createClient = vi.fn(() => ({}) as VonageClient);
 

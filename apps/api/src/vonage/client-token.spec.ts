@@ -49,6 +49,9 @@ describe('createClientTokenSigner', () => {
       acl: CLIENT_TOKEN_ACL,
       jti: expect.any(String),
     });
+    expect(CLIENT_TOKEN_ACL.paths?.['/*/conversations/*/events']).toEqual({
+      methods: ['POST', 'GET'],
+    });
   });
 
   it(`expires ${CLIENT_TOKEN_TTL_SECONDS / 60} minutes after it is issued`, () => {
