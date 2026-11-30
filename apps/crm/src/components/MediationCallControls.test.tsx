@@ -159,6 +159,45 @@ describe('call controls', () => {
       expect(screen.queryByRole('button', { name: 'Leave the call' })).not.toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Join again' })).toBeEnabled();
     });
+
+    it('hangs up the call that was being placed when the agent leaves while joining', async () => {
+      const fake = createFakeCallClient();
+      let placeCall!: (callId: string) => void;
+
+      fake.client.serverCall.mockReturnValue(
+        new Promise<string>((resolve) => {
+          placeCall = resolve;
+        }),
+      );
+
+      renderWithIntl(
+        <MediationCall
+          incidentId={INCIDENT_ID}
+          customerName="Lucía Pérez"
+          driverName="Marc Soler"
+          callEnded={false}
+          loadClient={async () => fake.client}
+          requestMic={async () => 'granted'}
+        />,
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: 'Join call' }));
+      await waitFor(() => expect(fake.client.serverCall).toHaveBeenCalled());
+
+      fireEvent.click(screen.getByRole('button', { name: 'Leave the call' }));
+      await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Call ended'));
+      expect(fake.client.hangup).not.toHaveBeenCalled();
+
+      await act(async () => {
+        placeCall('call-late');
+      });
+
+      await waitFor(() => expect(fake.client.hangup).toHaveBeenCalledWith('call-late'));
+      expect(fake.client.deleteSession).toHaveBeenCalled();
+      expect(fake.listenerCount()).toBe(0);
+      expect(screen.getByRole('status')).toHaveTextContent('Call ended');
+      expect(screen.queryByRole('button', { name: 'Mute microphone' })).not.toBeInTheDocument();
+    });
   });
 
   describe('end call for everyone', () => {

@@ -348,6 +348,8 @@ export function useMediationCall(
   }, [incidentId, listen, loadClient, requestMic, scheduleRefresh]);
 
   const leave = useCallback(async () => {
+    attemptRef.current += 1;
+
     const connection = connectionRef.current;
     const callId = callIdRef.current;
 
