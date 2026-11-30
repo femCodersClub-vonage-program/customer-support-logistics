@@ -85,3 +85,120 @@
     max-width: 62rem;
   }
 }
+
+.active-call-banner {
+  position: sticky;
+  top: 0;
+  z-index: 25;
+  padding: 0.75rem 1rem 0;
+}
+
+.active-call-banner__inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 0.875rem 1rem;
+  border: 2px solid var(--color-primary);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-primary-soft);
+  color: var(--color-text);
+  box-shadow: var(--shadow-md);
+}
+
+.active-call-banner__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-primary);
+  color: var(--color-surface);
+  animation: active-call-pulse 1.8s ease-in-out infinite;
+}
+
+.active-call-banner__copy {
+  display: flex;
+  flex: 1 1 12rem;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.active-call-banner__title {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.active-call-banner__description {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.active-call-banner__action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-md);
+  background-color: var(--color-primary);
+  color: var(--color-surface);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.15s ease;
+}
+
+.active-call-banner__action:visited {
+  color: var(--color-surface);
+}
+
+.active-call-banner__action:hover {
+  background-color: var(--color-primary-hover);
+  color: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.active-call-banner__action:active {
+  transform: translateY(1px);
+}
+
+.active-call-banner__action:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+@keyframes active-call-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-primary) 45%, transparent);
+  }
+
+  50% {
+    box-shadow: 0 0 0 8px color-mix(in srgb, var(--color-primary) 0%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .active-call-banner__icon {
+    animation: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .active-call-banner__inner {
+    max-width: 62rem;
+  }
+}

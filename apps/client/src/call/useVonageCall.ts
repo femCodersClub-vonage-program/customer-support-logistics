@@ -52,6 +52,7 @@ function listen(
   connection: Connection,
   dispatch: Dispatch<CallAction>,
   callId: () => string | null,
+  ownUserName: string,
 ) {
   const { client } = connection;
   const isOurs = (id: string) => callId() === null || callId() === id;
@@ -62,6 +63,16 @@ function listen(
       client.on('legStatusUpdate', (id, _legId, status) => {
         if (isOurs(id)) {
           dispatch({ type: 'leg', status, at: Date.now() });
+        }
+      }),
+    ],
+    [
+      'memberJoined',
+      client.on('memberJoined', (userName) => {
+        // The customer's own member joining means they are in the call, even if the SDK never
+        // sends the `ANSWERED` status of their leg.
+        if (userName === ownUserName) {
+          dispatch({ type: 'joined', at: Date.now() });
         }
       }),
     ],
@@ -191,7 +202,7 @@ export function useVonageCall(
       connectionRef.current = connection;
 
       await client.createSession(token.token);
-      listen(connection, dispatch, () => callIdRef.current);
+      listen(connection, dispatch, () => callIdRef.current, token.userName);
       scheduleRefresh(connection, token.expiresAt);
 
       const callId = await client.serverCall({ incidentId });

@@ -8,6 +8,7 @@ import { useFormatter, useTranslations } from 'use-intl';
 
 import { api } from '../api.ts';
 import { useSession } from '../auth/session-context.ts';
+import { ACTIVE_INCIDENT_POLL_MS, isClosedIncidentStatus } from '../incident/active-incidents.ts';
 import { DATE_TIME_FORMAT } from '../incident/date-format.ts';
 import '../incident/incident.css';
 import { IncidentEvidence } from '../incident/IncidentEvidence.tsx';
@@ -122,6 +123,10 @@ function IncidentDetails({ id }: { id: string }) {
   } = useQuery({
     queryKey: ['incidents', id],
     queryFn: ({ signal }) => api.getIncident(id, { signal }),
+    refetchInterval: (query) =>
+      query.state.data && isClosedIncidentStatus(query.state.data.status)
+        ? false
+        : ACTIVE_INCIDENT_POLL_MS,
   });
 
   useEffect(() => {

@@ -8,6 +8,11 @@
     "incidents": "Incidencias",
     "profile": "Perfil"
   },
+  "activeCallBanner": {
+    "title": "Tu llamada de mediación está lista",
+    "description": "Soporte te espera para resolver tu incidencia.",
+    "join": "Unirme a la llamada"
+  },
   "orders": {
     "greeting": "Hola, {name}",
     "verified": "Número verificado",
@@ -221,7 +226,7 @@
     },
     "duration": "Duración",
     "privacy": "Llamada protegida · números ocultos",
-    "evidenceNote": "El agente puede ver tus fotos y vídeo durante la llamada.",
+    "evidenceNote": "El agente ya puede ver las fotos y vídeos que subiste en tu incidencia.",
     "inCallParticipants": {
       "support": "Soporte",
       "supportRole": "Agente de soporte",

@@ -7,7 +7,7 @@ export const CLIENT_TOKEN_TTL_SECONDS = 15 * 60;
 
 export const CUSTOMER_TOKEN_ACL: ACL = {
   paths: {
-    '/*/sessions/**': { methods: ['POST'] },
+    '/*/sessions/**': { methods: ['POST', 'PUT'] },
     '/*/conversations/*': { methods: ['GET'] },
     '/*/conversations/*/rtc/*/answer': { methods: ['POST'] },
     '/*/conversations/*/rtc/*/offer/*': { methods: ['POST'] },

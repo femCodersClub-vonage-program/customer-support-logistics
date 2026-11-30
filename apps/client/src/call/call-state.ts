@@ -26,6 +26,7 @@ export type CallAction =
   | { type: 'join' }
   | { type: 'placed'; callId: string }
   | { type: 'leg'; status: LegStatus; at: number }
+  | { type: 'joined'; at: number }
   | { type: 'reconnecting' }
   | { type: 'reconnected' }
   | { type: 'muted'; muted: boolean }
@@ -91,6 +92,10 @@ export function callReducer(state: CallState, action: CallAction): CallState {
       };
     case 'leg':
       return onLeg(state, action.status, action.at);
+    case 'joined':
+      return state.status === 'connecting' || state.status === 'ringing'
+        ? { ...state, status: 'connected', connectedAt: state.connectedAt ?? action.at }
+        : state;
     case 'reconnecting':
       return state.status === 'connected' ? { ...state, status: 'reconnecting' } : state;
     case 'reconnected':

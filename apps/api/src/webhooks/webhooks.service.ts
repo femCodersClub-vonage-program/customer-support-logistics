@@ -470,6 +470,10 @@ export class WebhooksService {
         await this.recordAppCall(tx, incidentId, payload.uuid, payload.from_user);
       }
 
+      if (caller.role === 'agent') {
+        await this.mediation.inviteCustomer(tx, incidentId);
+      }
+
       return buildJoinConversationNcco(incidentId);
     });
   }

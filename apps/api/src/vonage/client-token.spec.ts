@@ -50,6 +50,9 @@ describe('createClientTokenSigner', () => {
       acl: CUSTOMER_TOKEN_ACL,
       jti: expect.any(String),
     });
+    expect(CUSTOMER_TOKEN_ACL.paths?.['/*/sessions/**']).toEqual({
+      methods: ['POST', 'PUT'],
+    });
     expect(CUSTOMER_TOKEN_ACL.paths?.['/*/conversations/*/events']).toEqual({
       methods: ['POST', 'GET'],
     });

@@ -79,6 +79,20 @@ describe('useVonageCall', () => {
     });
   });
 
+  it('is connected once the customer joins the conversation, even without ANSWERED', async () => {
+    const { emit, result, join } = renderCall();
+
+    await join();
+    emit('memberJoined', 'agent-1');
+    expect(result.current.state.status).toBe('ringing');
+
+    emit('memberJoined', 'cust-1');
+    expect(result.current.state).toMatchObject({
+      status: 'connected',
+      connectedAt: expect.any(Number),
+    });
+  });
+
   it('ignores the events of another call', async () => {
     const { emit, result, join } = renderCall();
 

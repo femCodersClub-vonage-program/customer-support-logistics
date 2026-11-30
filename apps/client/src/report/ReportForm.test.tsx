@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SessionProvider } from '../auth/session.tsx';
-import { CUSTOMER, apiUrl, renderApp, sessionOf } from '../test/app.tsx';
+import { CUSTOMER, apiUrl, ordersOf, renderApp, sessionOf } from '../test/app.tsx';
 import { renderWithIntl } from '../test/render.tsx';
 
 import { loadDraft, saveDraft } from './draft.ts';
@@ -30,7 +30,7 @@ const created: Incident = {
   closedAt: null,
 };
 
-const server = setupServer(sessionOf(CUSTOMER));
+const server = setupServer(sessionOf(CUSTOMER), ordersOf());
 const bodies: unknown[] = [];
 
 function answerWith(respond: () => Response | Promise<Response>) {
