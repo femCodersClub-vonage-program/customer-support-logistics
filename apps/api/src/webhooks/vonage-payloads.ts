@@ -1,6 +1,15 @@
 import { COMMUNICATION_DIRECTIONS } from '@csl/shared-types';
 import { z } from 'zod';
 
+const nullishString = () =>
+  z.preprocess((value) => (value === null ? undefined : value), z.string().optional());
+
+const nullishDuration = () =>
+  z.preprocess(
+    (value) => (value === null || value === '' ? undefined : value),
+    z.coerce.number().int().min(0).optional(),
+  );
+
 export const inboundSmsSchema = z.looseObject({
   message_uuid: z.string().min(1),
   from: z.string().min(1),
@@ -22,39 +31,45 @@ export const messageStatusSchema = z.looseObject({
 export type MessageStatus = z.output<typeof messageStatusSchema>;
 
 export const voiceAnswerSchema = z.looseObject({
-  uuid: z.string().optional(),
-  conversation_uuid: z.string().optional(),
-  from: z.string().optional(),
-  from_user: z.string().optional(),
-  to: z.string().optional(),
-  endpoint_type: z.string().optional(),
+  uuid: nullishString(),
+  conversation_uuid: nullishString(),
+  from: nullishString(),
+  from_user: nullishString(),
+  to: nullishString(),
+  endpoint_type: nullishString(),
   custom_data: z.unknown().optional(),
 });
 
 export type VoiceAnswer = z.output<typeof voiceAnswerSchema>;
 
 export const voiceEventSchema = z.looseObject({
-  uuid: z.string().min(1).optional(),
-  conversation_uuid: z.string().optional(),
-  status: z.string().min(1).optional(),
-  direction: z.enum(COMMUNICATION_DIRECTIONS).optional(),
-  from: z.string().optional(),
-  to: z.string().optional(),
-  timestamp: z.string().optional(),
-  duration: z.coerce.number().int().min(0).optional(),
+  uuid: z.preprocess((value) => (value === null ? undefined : value), z.string().min(1).optional()),
+  conversation_uuid: nullishString(),
+  status: z.preprocess(
+    (value) => (value === null ? undefined : value),
+    z.string().min(1).optional(),
+  ),
+  direction: z.preprocess(
+    (value) => (value === null ? undefined : value),
+    z.enum(COMMUNICATION_DIRECTIONS).optional(),
+  ),
+  from: nullishString(),
+  to: nullishString(),
+  timestamp: nullishString(),
+  duration: nullishDuration(),
 });
 
 export type VoiceEvent = z.output<typeof voiceEventSchema>;
 
 export const voiceInputSchema = z.looseObject({
-  uuid: z.string().min(1).optional(),
-  conversation_uuid: z.string().optional(),
-  from: z.string().optional(),
-  to: z.string().optional(),
+  uuid: z.preprocess((value) => (value === null ? undefined : value), z.string().min(1).optional()),
+  conversation_uuid: nullishString(),
+  from: nullishString(),
+  to: nullishString(),
   timestamp: z.string().min(1),
   dtmf: z
     .looseObject({
-      digits: z.string().optional(),
+      digits: nullishString(),
       timed_out: z.boolean().optional(),
     })
     .optional(),

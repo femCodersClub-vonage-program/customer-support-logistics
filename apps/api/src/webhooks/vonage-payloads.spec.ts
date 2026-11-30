@@ -35,6 +35,32 @@ describe('voiceEventSchema', () => {
       status: 'ringing',
     });
   });
+
+  it('accepts nullable fields that Vonage sends on app/WebRTC legs', () => {
+    expect(
+      voiceEventSchema.parse({
+        from: null,
+        to: 'agent-5eed0000-0000-4000-8000-0000000000a1',
+        uuid: 'call-1',
+        conversation_uuid: 'CON-1',
+        status: 'answered',
+        direction: 'inbound',
+        duration: null,
+        network: null,
+        timestamp: '2026-11-30T16:15:56.864Z',
+      }),
+    ).toEqual({
+      from: undefined,
+      to: 'agent-5eed0000-0000-4000-8000-0000000000a1',
+      uuid: 'call-1',
+      conversation_uuid: 'CON-1',
+      status: 'answered',
+      direction: 'inbound',
+      duration: undefined,
+      network: null,
+      timestamp: '2026-11-30T16:15:56.864Z',
+    });
+  });
 });
 
 describe('voiceInputQuerySchema', () => {

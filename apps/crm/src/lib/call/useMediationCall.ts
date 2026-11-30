@@ -25,11 +25,15 @@ export interface UseMediationCallOptions {
   requestMic?: () => Promise<MicrophoneAccess>;
 }
 
+export interface LeaveCallOptions {
+  hangup?: boolean;
+}
+
 export interface MediationCall {
   call: CallState;
   participants: ParticipantsState;
   join: () => Promise<void>;
-  leave: () => Promise<void>;
+  leave: (options?: LeaveCallOptions) => Promise<void>;
   toggleMute: () => Promise<void>;
 }
 
@@ -347,13 +351,13 @@ export function useMediationCall(
     }
   }, [incidentId, listen, loadClient, requestMic, scheduleRefresh]);
 
-  const leave = useCallback(async () => {
+  const leave = useCallback(async ({ hangup = true }: LeaveCallOptions = {}) => {
     attemptRef.current += 1;
 
     const connection = connectionRef.current;
     const callId = callIdRef.current;
 
-    if (connection !== null && callId !== null) {
+    if (hangup && connection !== null && callId !== null) {
       await connection.client.hangup(callId).catch(() => undefined);
     }
 

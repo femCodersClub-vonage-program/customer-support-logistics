@@ -270,7 +270,8 @@ describe('call controls', () => {
       await waitFor(() => expect(endMediationCall).toHaveBeenCalledWith(INCIDENT_ID));
       await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
       await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Call ended'));
-      expect(client.hangup).toHaveBeenCalledWith('call-1');
+      expect(client.hangup).not.toHaveBeenCalled();
+      expect(client.deleteSession).toHaveBeenCalled();
     });
 
     it('keeps the focus in the dialog while it works', async () => {
