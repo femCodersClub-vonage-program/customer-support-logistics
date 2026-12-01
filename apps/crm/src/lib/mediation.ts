@@ -17,6 +17,9 @@ export type DriverReplyReason = (typeof DRIVER_REPLY_REASONS)[number];
 
 export const MEDIATION_ERRORS = [
   'INVALID_TRANSITION',
+  'DRIVER_CALL_IN_PROGRESS',
+  'CALL_ENDED',
+  'DRIVER_REMOVED',
   'CONFLICT',
   'BAD_GATEWAY',
   'NOT_FOUND',
@@ -55,6 +58,10 @@ export function isCallEndedForEveryone(events: readonly IncidentEvent[]): boolea
   return count('mediation_call_ended') > count('mediation_reopened');
 }
 
+export function isDriverRemovedFromCall(events: readonly IncidentEvent[]): boolean {
+  return events.some((event) => event.kind === 'participant_removed' && event.reason === 'driver');
+}
+
 export function isDriverReplyReason(value: string | null): value is DriverReplyReason {
   return DRIVER_REPLY_REASONS.includes(value as DriverReplyReason);
 }
@@ -82,12 +89,25 @@ export function toMediationError(error: unknown): MediationError {
 
   const parsed = apiErrorResponseSchema.safeParse(error.body);
   const code = parsed.success ? parsed.data.error.code : undefined;
+  const message = parsed.success ? parsed.data.error.message : undefined;
 
   if (code === 'INVALID_TRANSITION' || code === 'TRANSITION_NOT_ALLOWED_FOR_ACTOR') {
     return 'INVALID_TRANSITION';
   }
 
   if (error.status === 409) {
+    if (message === 'A call to the driver is already in progress') {
+      return 'DRIVER_CALL_IN_PROGRESS';
+    }
+
+    if (message === 'The mediation call has ended') {
+      return 'CALL_ENDED';
+    }
+
+    if (message === 'The driver was removed from the call') {
+      return 'DRIVER_REMOVED';
+    }
+
     return 'CONFLICT';
   }
 

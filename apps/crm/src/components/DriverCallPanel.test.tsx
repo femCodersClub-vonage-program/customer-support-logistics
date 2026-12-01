@@ -62,6 +62,69 @@ describe('DriverCallPanel', () => {
     expect(screen.getByRole('button', { name: 'Call driver again' })).toBeDisabled();
   });
 
+  it('disables calling and explains why when the call was ended for everyone', () => {
+    renderWithIntl(
+      <DriverCallPanel
+        incidentId={INCIDENT_ID}
+        status="in_mediation"
+        hasDriver
+        call={buildCommunication({ status: 'completed' })}
+        callEnded
+      />,
+    );
+
+    expect(
+      screen.getByText(
+        'The call was ended for everyone. Reopen it before calling the driver again.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Call driver again' })).toBeDisabled();
+  });
+
+  it('disables calling and explains why when the driver was removed from the call', () => {
+    renderWithIntl(
+      <DriverCallPanel
+        incidentId={INCIDENT_ID}
+        status="in_mediation"
+        hasDriver
+        call={buildCommunication({ status: 'completed' })}
+        driverRemoved
+      />,
+    );
+
+    expect(
+      screen.getByText("The driver was removed from this call and can't be called again."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Call driver again' })).toBeDisabled();
+  });
+
+  it.each([
+    [
+      'DRIVER_CALL_IN_PROGRESS',
+      "Can't place the call because a call to the driver is still active.",
+    ],
+    [
+      'CALL_ENDED',
+      'The mediation call was ended for everyone. Reopen it before calling the driver again.',
+    ],
+    ['DRIVER_REMOVED', "The driver was removed from this call and can't be called again."],
+  ] as const)('shows the specific message for %s', async (error, expectedText) => {
+    vi.mocked(callDriverAgain).mockResolvedValue({ error });
+
+    renderWithIntl(
+      <DriverCallPanel
+        incidentId={INCIDENT_ID}
+        status="in_mediation"
+        hasDriver
+        call={buildCommunication({ status: 'failed' })}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Call driver again' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(expectedText);
+  });
+
   it('shows the error returned by the action', async () => {
     vi.mocked(startMediation).mockResolvedValue({ error: 'BAD_GATEWAY' });
 
