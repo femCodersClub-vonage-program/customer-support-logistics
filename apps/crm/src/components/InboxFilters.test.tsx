@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { renderWithIntl } from '../test/render';
@@ -97,5 +97,39 @@ describe('InboxFilters', () => {
 
     expect(form).toHaveAttribute('method', 'get');
     expect(form).toHaveAttribute('action', '/inbox');
+  });
+  it('closes the status dropdown when clicking outside', () => {
+    renderWithIntl(<InboxFilters params={{}} status={['open']} counts={COUNTS} />);
+
+    const trigger = screen.getByText('Open', { selector: 'summary' });
+    const dropdown = trigger.closest('details')!;
+
+    dropdown.open = true;
+
+    expect(dropdown).toHaveAttribute('open');
+
+    fireEvent.pointerDown(screen.getByRole('combobox', { name: 'Type' }));
+
+    expect(dropdown).not.toHaveAttribute('open');
+  });
+
+  it('closes the status dropdown on Escape and restores focus to the trigger', () => {
+    renderWithIntl(<InboxFilters params={{}} status={['open']} counts={COUNTS} />);
+
+    const trigger = screen.getByText('Open', { selector: 'summary' });
+    const dropdown = trigger.closest('details')!;
+
+    dropdown.open = true;
+
+    const checkbox = screen.getByRole('checkbox', { name: 'Open (3)' });
+    checkbox.focus();
+
+    expect(checkbox).toHaveFocus();
+    expect(dropdown).toHaveAttribute('open');
+
+    fireEvent.keyDown(checkbox, { key: 'Escape' });
+
+    expect(dropdown).not.toHaveAttribute('open');
+    expect(trigger).toHaveFocus();
   });
 });

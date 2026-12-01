@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { POST } from './route';
+import { GET, POST } from './route';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -80,5 +80,39 @@ describe('API route proxy', () => {
       'csl_session=session-token; Path=/; HttpOnly; Secure',
       'csl_verification=request-token; Path=/; HttpOnly; Secure',
     ]);
+  });
+
+  it('returns 204 No Content with a null body and forwards Set-Cookie headers on logout', async () => {
+    const apiHeaders = new Headers();
+    apiHeaders.append('set-cookie', 'csl_session=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax');
+
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(null, {
+        status: 204,
+        headers: apiHeaders,
+      }),
+    );
+
+    const response = await POST(
+      new NextRequest('http://crm.test/api/auth/logout', {
+        method: 'POST',
+        headers: { cookie: 'csl_session=session-token' },
+      }),
+    );
+
+    expect(response.status).toBe(204);
+    expect(response.body).toBeNull();
+    expect(response.headers.getSetCookie()).toEqual([
+      'csl_session=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax',
+    ]);
+  });
+
+  it.each([204, 205, 304])('returns a null body for %i responses', async (status) => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null, { status }));
+
+    const response = await GET(new NextRequest('http://crm.test/api/incidents'));
+
+    expect(response.status).toBe(status);
+    expect(response.body).toBeNull();
   });
 });
