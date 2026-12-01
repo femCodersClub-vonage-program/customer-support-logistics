@@ -53,6 +53,7 @@
   }
 
   .shell.collapsed {
+    grid-template-columns: 1fr;
     grid-template-rows: auto 56px minmax(0, 1fr);
   }
 
