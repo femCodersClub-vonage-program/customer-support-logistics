@@ -199,6 +199,7 @@
     "incident": "Incident {id}",
     "backToInbox": "Inbox",
     "viewIncident": "View full incident",
+    "viewIncidentNewTab": "Opens the full incident in a new tab so the call stays connected",
     "participants": {
       "title": "Participants",
       "customerRole": "Customer · browser",
