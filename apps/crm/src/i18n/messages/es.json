@@ -110,6 +110,31 @@
       "resolved": "Resuelta",
       "escalated": "Escalada"
     },
+    "orderStatus": {
+      "pending": "Pendiente",
+      "in_transit": "En reparto",
+      "delivered": "Entregado",
+      "failed": "No entregado"
+    },
+    "timeline": {
+      "events": {
+        "created": "Incidencia creada",
+        "evidence_uploaded": "Evidencia subida",
+        "assigned": "Incidencia asignada",
+        "driver_notification_resent": "Aviso reenviado al repartidor",
+        "driver_replied": "El repartidor respondió",
+        "driver_joined": "El repartidor se unió a la llamada",
+        "driver_unreachable": "No se pudo contactar con el repartidor tras varios intentos",
+        "participant_removed": "Participante expulsado de la llamada",
+        "participant_removed_driver": "Repartidor expulsado de la llamada",
+        "participant_removed_customer": "Cliente expulsado de la llamada",
+        "mediation_call_ended": "Llamada de mediación terminada para todos",
+        "mediation_reopened": "Llamada de mediación reabierta"
+      },
+      "reasons": {
+        "follow_up_needed": "Necesita seguimiento"
+      }
+    },
     "type": {
       "not_delivered": "No entregado",
       "delayed": "Retrasado",
