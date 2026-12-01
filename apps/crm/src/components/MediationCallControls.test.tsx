@@ -340,6 +340,9 @@ describe('call controls', () => {
 
       const dialog = screen.getByRole('alertdialog', { name: `Remove ${name} from the call?` });
 
+      expect(dialog).toHaveTextContent(
+        `${name} will be disconnected from the call and won't be able to rejoin this incident's call.`,
+      );
       expect(removeMediationParticipant).not.toHaveBeenCalled();
 
       fireEvent.click(within(dialog).getByRole('button', { name: 'Remove' }));

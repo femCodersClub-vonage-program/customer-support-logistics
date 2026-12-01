@@ -327,12 +327,12 @@
         "cancel": "Cancelar",
         "endForAll": {
           "title": "¿Terminar la llamada para todos?",
-          "body": "Se desconectará al cliente y al conductor, y a ti también. No se puede deshacer.",
+          "body": "Se desconectará al cliente y al conductor, y a ti también. Podrás reabrir la llamada más tarde si lo necesitas.",
           "confirm": "Terminar para todos"
         },
         "remove": {
           "title": "¿Quitar a {name} de la llamada?",
-          "body": "{name} se desconectará de la llamada. Los demás siguen en ella.",
+          "body": "{name} se desconectará de la llamada y no podrá volver a unirse en esta incidencia. Los demás seguirán en ella.",
           "confirm": "Quitar"
         }
       },
