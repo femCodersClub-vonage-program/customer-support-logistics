@@ -1,4 +1,4 @@
-.shell {
+﻿.shell {
   display: grid;
   grid-template-areas:
     'top top'
@@ -6,6 +6,11 @@
   grid-template-columns: 240px minmax(0, 1fr);
   grid-template-rows: auto 1fr;
   min-height: 100dvh;
+  transition: grid-template-columns 220ms ease;
+}
+
+.shell.collapsed {
+  grid-template-columns: 56px minmax(0, 1fr);
 }
 
 .content {
@@ -26,6 +31,10 @@
     grid-template-columns: 188px minmax(0, 1fr);
   }
 
+  .shell.collapsed {
+    grid-template-columns: 56px minmax(0, 1fr);
+  }
+
   .content {
     padding: 20px 24px 36px;
   }
@@ -40,9 +49,20 @@
       'content';
     grid-template-columns: 1fr;
     grid-template-rows: auto auto 1fr;
+    transition: grid-template-rows 220ms ease;
+  }
+
+  .shell.collapsed {
+    grid-template-rows: auto 56px minmax(0, 1fr);
   }
 
   .content {
     padding: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shell {
+    transition: none;
   }
 }

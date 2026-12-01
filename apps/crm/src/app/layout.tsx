@@ -1,16 +1,12 @@
-import { Space_Grotesk } from 'next/font/google';
+﻿import { Space_Grotesk } from 'next/font/google';
 import { cookies } from 'next/headers';
 import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getTranslations } from 'next-intl/server';
-import { Suspense } from 'react';
 
-import { SideNav } from '../components/SideNav';
-import { TopBar } from '../components/TopBar';
+import { AppShell } from '../components/AppShell';
 import { EventsProvider } from '../lib/events/EventsProvider';
 import { SESSION_COOKIE } from '../lib/session';
 import '@csl/design-tokens';
-
-import styles from './layout.module.css';
 
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
@@ -41,15 +37,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <NextIntlClientProvider>
           {signedIn ? (
             <EventsProvider>
-              <div className={styles.shell}>
-                <TopBar />
-                <Suspense fallback={null}>
-                  <SideNav />
-                </Suspense>
-                <main className={styles.content}>
-                  <div className={styles.inner}>{children}</div>
-                </main>
-              </div>
+              <AppShell>{children}</AppShell>
             </EventsProvider>
           ) : (
             children

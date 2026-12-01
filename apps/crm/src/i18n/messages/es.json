@@ -33,7 +33,9 @@
     "inbox": "Bandeja de entrada",
     "myTickets": "Mis tickets",
     "escalated": "Escalados",
-    "resolved": "Resueltos"
+    "resolved": "Resueltos",
+    "collapse": "Contraer navegación",
+    "expand": "Expandir navegación"
   },
   "localeSwitcher": {
     "label": "Idioma"
