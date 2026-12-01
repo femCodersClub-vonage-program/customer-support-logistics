@@ -8,6 +8,10 @@ import { EvidenceGallery } from '../../../../components/EvidenceGallery';
 import { IncidentLive } from '../../../../components/IncidentLive';
 import { IncidentSummary } from '../../../../components/IncidentSummary';
 import { MediationCall } from '../../../../components/MediationCall';
+import {
+  MediationCallActivityProvider,
+  MediationViewIncidentLink,
+} from '../../../../components/MediationCallActivity';
 import { MediationOutcomeForm } from '../../../../components/MediationOutcomeForm';
 import { StatusBadge } from '../../../../components/StatusBadge';
 import { serverApi } from '../../../../lib/api.server';
@@ -104,134 +108,136 @@ export default async function MediationPage({ params }: MediationPageProps) {
   const steps = driverConnectionSteps(incident);
 
   return (
-    <div className={styles.page}>
-      <IncidentLive incidentId={incident.id} />
-      <header className={styles.header}>
-        <div className={styles.headerLeft}>
-          <Link href="/inbox" className={styles.backLink}>
-            ← {t('backToInbox')}
-          </Link>
-          <h1 className={styles.title}>{t('title')}</h1>
-          <p className={styles.incidentRef}>{t('incident', { id: shortId(incident.id) })}</p>
-          <StatusBadge status={incident.status} />
-        </div>
-        <div className={styles.headerRight}>
-          <Link href={`/incidents/${incident.id}`} className={styles.backLink}>
-            {t('viewIncident')}
-          </Link>
-        </div>
-      </header>
+    <MediationCallActivityProvider>
+      <div className={styles.page}>
+        <IncidentLive incidentId={incident.id} />
+        <header className={styles.header}>
+          <div className={styles.headerLeft}>
+            <Link href="/inbox" className={styles.backLink}>
+              ← {t('backToInbox')}
+            </Link>
+            <h1 className={styles.title}>{t('title')}</h1>
+            <p className={styles.incidentRef}>{t('incident', { id: shortId(incident.id) })}</p>
+            <StatusBadge status={incident.status} />
+          </div>
+          <div className={styles.headerRight}>
+            <MediationViewIncidentLink incidentId={incident.id} className={styles.backLink} />
+          </div>
+        </header>
 
-      <div className={styles.layout}>
-        <div className={styles.main}>
-          {incident.status === 'in_mediation' ? (
-            <MediationCall
-              incidentId={incident.id}
-              customerName={incident.customer.name}
-              driverName={incident.driver?.name ?? null}
-              callEnded={callEnded}
-            />
-          ) : (
-            <section className={styles.participants} aria-label={t('participants.title')}>
-              <article className={styles.participantCard}>
-                <div className={styles.participantHeader}>
-                  <span className={styles.avatar} aria-hidden="true">
-                    {initialsOf(incident.customer.name)}
-                  </span>
-                  <div className={styles.participantInfo}>
-                    <p className={styles.participantName}>{incident.customer.name}</p>
-                    <p className={styles.participantRole}>{t('participants.customerRole')}</p>
+        <div className={styles.layout}>
+          <div className={styles.main}>
+            {incident.status === 'in_mediation' ? (
+              <MediationCall
+                incidentId={incident.id}
+                customerName={incident.customer.name}
+                driverName={incident.driver?.name ?? null}
+                callEnded={callEnded}
+              />
+            ) : (
+              <section className={styles.participants} aria-label={t('participants.title')}>
+                <article className={styles.participantCard}>
+                  <div className={styles.participantHeader}>
+                    <span className={styles.avatar} aria-hidden="true">
+                      {initialsOf(incident.customer.name)}
+                    </span>
+                    <div className={styles.participantInfo}>
+                      <p className={styles.participantName}>{incident.customer.name}</p>
+                      <p className={styles.participantRole}>{t('participants.customerRole')}</p>
+                    </div>
                   </div>
-                </div>
-                <p className={styles.participantMeta}>
-                  <a href={`tel:${incident.customer.phone}`}>{incident.customer.phone}</a>
-                </p>
-              </article>
-
-              <article className={styles.participantCard}>
-                <div className={styles.participantHeader}>
-                  <span className={`${styles.avatar} ${styles.avatarDriver}`} aria-hidden="true">
-                    {incident.driver ? initialsOf(incident.driver.name) : '—'}
-                  </span>
-                  <div className={styles.participantInfo}>
-                    <p className={styles.participantName}>
-                      {incident.driver?.name ?? t('summary.noDriver')}
-                    </p>
-                    <p className={styles.participantRole}>{t('participants.driverRole')}</p>
-                  </div>
-                </div>
-                <p className={styles.participantMeta}>
-                  {driverCall === undefined
-                    ? t('driverCall.noCall')
-                    : t(`driverCall.callStatus.${driverCall.status}`)}
-                </p>
-              </article>
-
-              <article className={styles.participantCard}>
-                <div className={styles.participantHeader}>
-                  <span className={`${styles.avatar} ${styles.avatarAgent}`} aria-hidden="true">
-                    A
-                  </span>
-                  <div className={styles.participantInfo}>
-                    <p className={styles.participantName}>{t('participants.agentName')}</p>
-                    <p className={styles.participantRole}>{t('participants.agentRole')}</p>
-                  </div>
-                </div>
-                <p className={styles.participantMeta}>
-                  <StatusBadge status={incident.status} />
-                </p>
-              </article>
-            </section>
-          )}
-
-          <section className={styles.card} aria-labelledby="driver-connection-steps-title">
-            <h2 id="driver-connection-steps-title" className={styles.cardTitle}>
-              {t('connectionSteps.title')}
-            </h2>
-            <ol className={styles.stepsGrid}>
-              {steps.map(({ key, state }) => (
-                <li key={key} className={styles.step} data-state={state}>
-                  <div className={styles.stepBar} aria-hidden="true" />
-                  <p className={styles.stepLabel}>{t(`connectionSteps.${key}`)}</p>
-                  <p className={styles.stepState}>
-                    {t(
-                      `connectionSteps.${state === 'done' ? 'completed' : state === 'active' ? 'active' : 'pending'}`,
-                    )}
+                  <p className={styles.participantMeta}>
+                    <a href={`tel:${incident.customer.phone}`}>{incident.customer.phone}</a>
                   </p>
-                </li>
-              ))}
-            </ol>
-          </section>
+                </article>
 
-          <DriverCallPanel
-            incidentId={incident.id}
-            status={incident.status}
-            hasDriver={incident.driver !== null}
-            call={driverCall}
-            callEnded={callEnded}
-            driverRemoved={driverRemoved}
-          />
+                <article className={styles.participantCard}>
+                  <div className={styles.participantHeader}>
+                    <span className={`${styles.avatar} ${styles.avatarDriver}`} aria-hidden="true">
+                      {incident.driver ? initialsOf(incident.driver.name) : '—'}
+                    </span>
+                    <div className={styles.participantInfo}>
+                      <p className={styles.participantName}>
+                        {incident.driver?.name ?? t('summary.noDriver')}
+                      </p>
+                      <p className={styles.participantRole}>{t('participants.driverRole')}</p>
+                    </div>
+                  </div>
+                  <p className={styles.participantMeta}>
+                    {driverCall === undefined
+                      ? t('driverCall.noCall')
+                      : t(`driverCall.callStatus.${driverCall.status}`)}
+                  </p>
+                </article>
 
-          <div className={styles.card}>
-            {incident.description && (
-              <p className={styles.descriptionQuote}>«{incident.description}»</p>
+                <article className={styles.participantCard}>
+                  <div className={styles.participantHeader}>
+                    <span className={`${styles.avatar} ${styles.avatarAgent}`} aria-hidden="true">
+                      A
+                    </span>
+                    <div className={styles.participantInfo}>
+                      <p className={styles.participantName}>{t('participants.agentName')}</p>
+                      <p className={styles.participantRole}>{t('participants.agentRole')}</p>
+                    </div>
+                  </div>
+                  <p className={styles.participantMeta}>
+                    <StatusBadge status={incident.status} />
+                  </p>
+                </article>
+              </section>
             )}
-            <EvidenceGallery evidence={evidence} />
+
+            <section className={styles.card} aria-labelledby="driver-connection-steps-title">
+              <h2 id="driver-connection-steps-title" className={styles.cardTitle}>
+                {t('connectionSteps.title')}
+              </h2>
+              <ol className={styles.stepsGrid}>
+                {steps.map(({ key, state }) => (
+                  <li key={key} className={styles.step} data-state={state}>
+                    <div className={styles.stepBar} aria-hidden="true" />
+                    <p className={styles.stepLabel}>{t(`connectionSteps.${key}`)}</p>
+                    <p className={styles.stepState}>
+                      {t(
+                        `connectionSteps.${state === 'done' ? 'completed' : state === 'active' ? 'active' : 'pending'}`,
+                      )}
+                    </p>
+                  </li>
+                ))}
+              </ol>
+            </section>
+
+            <DriverCallPanel
+              incidentId={incident.id}
+              status={incident.status}
+              hasDriver={incident.driver !== null}
+              call={driverCall}
+              callEnded={callEnded}
+              driverRemoved={driverRemoved}
+            />
+
+            <div className={styles.card}>
+              {incident.description && (
+                <p className={styles.descriptionQuote}>«{incident.description}»</p>
+              )}
+              <EvidenceGallery evidence={evidence} />
+            </div>
+
+            <IncidentSummary incident={incident} />
           </div>
 
-          <IncidentSummary incident={incident} />
-        </div>
+          <div className={styles.side}>
+            {incident.status === 'in_mediation' && (
+              <MediationOutcomeForm incidentId={incident.id} />
+            )}
 
-        <div className={styles.side}>
-          {incident.status === 'in_mediation' && <MediationOutcomeForm incidentId={incident.id} />}
-
-          {CLOSED_STATUSES.includes(incident.status) && (
-            <p className={styles.closed}>
-              {t('closed')} <StatusBadge status={incident.status} />
-            </p>
-          )}
+            {CLOSED_STATUSES.includes(incident.status) && (
+              <p className={styles.closed}>
+                {t('closed')} <StatusBadge status={incident.status} />
+              </p>
+            )}
+          </div>
         </div>
       </div>
-    </div>
+    </MediationCallActivityProvider>
   );
 }

@@ -199,6 +199,7 @@
     "incident": "Incidencia {id}",
     "backToInbox": "Bandeja",
     "viewIncident": "Ver ficha completa",
+    "viewIncidentNewTab": "Abre la ficha en una pestaña nueva para no cortar la llamada",
     "participants": {
       "title": "Participantes",
       "customerRole": "Cliente · navegador",

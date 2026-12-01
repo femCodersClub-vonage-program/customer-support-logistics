@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useState, useTransition } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 
 import {
   endMediationCall,
@@ -17,6 +17,7 @@ import { PhoneCallIcon } from './CallIcons';
 import { CallParticipantsPanel } from './CallParticipantsPanel';
 import { ConfirmDialog } from './ConfirmDialog';
 import styles from './MediationCall.module.css';
+import { useMediationCallActivity } from './MediationCallActivity';
 import { MediationError } from './MediationError';
 import { MicrophoneHelp } from './MicrophoneHelp';
 
@@ -50,6 +51,13 @@ export function MediationCall({
   const [error, setError] = useState<MediationErrorCode | null>(null);
   const [pending, startTransition] = useTransition();
   const active = isCallActive(call.status);
+  const { setInCall } = useMediationCallActivity();
+
+  useEffect(() => {
+    setInCall(active);
+
+    return () => setInCall(false);
+  }, [active, setInCall]);
   const microphoneDenied = call.status === 'failed' && call.failure === 'microphone_denied';
   const label = {
     idle: endedForAll ? t('reopen') : t('join'),
