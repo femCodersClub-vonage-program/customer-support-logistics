@@ -23,6 +23,8 @@ const HOP_BY_HOP_HEADERS = new Set([
   'upgrade',
 ]);
 
+const NULL_BODY_STATUSES = new Set([204, 205, 304]);
+
 async function proxyRequest(request: NextRequest): Promise<Response> {
   const apiPath = request.nextUrl.pathname.replace(/^\/api/, '');
   const targetUrl = new URL(`${apiPath}${request.nextUrl.search}`, API_URL);
@@ -60,7 +62,9 @@ async function proxyRequest(request: NextRequest): Promise<Response> {
     responseHeaders.append('set-cookie', cookie);
   }
 
-  return new Response(await apiResponse.arrayBuffer(), {
+  const body = NULL_BODY_STATUSES.has(apiResponse.status) ? null : await apiResponse.arrayBuffer();
+
+  return new Response(body, {
     status: apiResponse.status,
     headers: responseHeaders,
   });
