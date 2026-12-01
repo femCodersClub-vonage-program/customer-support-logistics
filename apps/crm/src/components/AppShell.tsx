@@ -2,10 +2,10 @@
 
 import { Suspense, useState } from 'react';
 
+import styles from '../app/layout.module.css';
+
 import { SideNav } from './SideNav';
 import { TopBar } from './TopBar';
-
-import styles from '../app/layout.module.css';
 
 import type { ReactNode } from 'react';
 

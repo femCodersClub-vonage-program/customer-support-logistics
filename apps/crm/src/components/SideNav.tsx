@@ -1,9 +1,9 @@
 ﻿'use client';
 
+import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 
 import { ASSIGNEE_ME } from '../lib/inbox-query';
 
