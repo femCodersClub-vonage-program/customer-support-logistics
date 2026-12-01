@@ -186,6 +186,61 @@ describe('ReportForm', () => {
       expect(bodies).toHaveLength(0);
     });
 
+    it('warns as soon as the description goes over the limit, before sending', () => {
+      renderForm();
+
+      choose('Damaged');
+      write('a'.repeat(1000));
+
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(description()).toBeValid();
+
+      write('a'.repeat(1001));
+
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'The description is too long. Use at most 1000 characters.',
+      );
+      expect(description()).toBeInvalid();
+      expect(description()).toHaveAccessibleDescription(/Optional · 1001 \/ 1000/);
+      expect(description()).toHaveAccessibleDescription(/The description is too long/);
+      expect(screen.getByText('Optional · 1001 / 1000')).toHaveClass(
+        'report-form__hint--over-limit',
+      );
+    });
+
+    it('keeps warning while the description stays over the limit and stops once it fits', () => {
+      answerWith(incidentCreated);
+      renderForm();
+
+      choose('Damaged');
+      write('a'.repeat(1001));
+      send();
+      write('a'.repeat(1002));
+
+      expect(description()).toBeInvalid();
+      expect(screen.getByRole('alert')).toBeInTheDocument();
+
+      write('a'.repeat(1000));
+
+      expect(description()).toBeValid();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(screen.getByText('Optional · 1000 / 1000')).not.toHaveClass(
+        'report-form__hint--over-limit',
+      );
+    });
+
+    it('shows the live warning in Spanish', () => {
+      renderForm('es');
+
+      fireEvent.change(screen.getByRole('textbox', { name: 'Describe el problema' }), {
+        target: { value: 'a'.repeat(1001) },
+      });
+
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'La descripción es demasiado larga. Usa como máximo 1000 caracteres.',
+      );
+    });
+
     it('counts the description without the spaces around it', () => {
       renderForm();
 

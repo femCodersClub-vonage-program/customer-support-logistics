@@ -159,6 +159,11 @@
   font-size: 0.875rem;
 }
 
+.report-form__hint--over-limit {
+  color: var(--color-error);
+  font-weight: 600;
+}
+
 .report-form__hint:empty {
   display: none;
 }
