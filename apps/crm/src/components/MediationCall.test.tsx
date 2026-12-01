@@ -131,7 +131,7 @@ describe('MediationCall', () => {
       await join();
       await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Connecting…'));
 
-      await emit('legStatusUpdate', 'call-1', 'leg-1', 'ANSWERED');
+      await emit('legStatusUpdate', 'call-1', 'call-1', 'ANSWERED');
       expect(screen.getByRole('status')).toHaveTextContent('Connected');
       expect(screen.getByRole('button', { name: 'In the call' })).toBeDisabled();
 
@@ -174,7 +174,7 @@ describe('MediationCall', () => {
 
       await join();
       await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Connecting…'));
-      await emit('legStatusUpdate', 'call-1', 'leg-1', 'ANSWERED');
+      await emit('legStatusUpdate', 'call-1', 'call-1', 'ANSWERED');
 
       await emit('callMediaReconnecting', 'call-1');
       expect(screen.getByRole('status')).toHaveTextContent('Reconnecting');
@@ -200,7 +200,7 @@ describe('MediationCall', () => {
 
       await join();
       await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Connecting…'));
-      await emit('legStatusUpdate', 'call-1', 'leg-1', 'COMPLETED');
+      await emit('legStatusUpdate', 'call-1', 'call-1', 'COMPLETED');
 
       expect(screen.getByRole('status')).toHaveTextContent("Couldn't connect");
       expect(screen.getByRole('alert')).toHaveTextContent("The call isn't available");
@@ -272,7 +272,7 @@ describe('MediationCall', () => {
     it('follows the conversation events without reloading', async () => {
       const { emit, memberEvent } = await joined();
 
-      await emit('legStatusUpdate', 'call-1', 'leg-1', 'ANSWERED');
+      await emit('legStatusUpdate', 'call-1', 'call-1', 'ANSWERED');
       await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Connected'));
 
       await memberEvent('member:joined', OWN);
@@ -293,7 +293,7 @@ describe('MediationCall', () => {
       const { emit, memberEvent, client } = await joined();
       const live = document.querySelector('[aria-live="polite"]') as HTMLElement;
 
-      await emit('legStatusUpdate', 'call-1', 'leg-1', 'ANSWERED');
+      await emit('legStatusUpdate', 'call-1', 'call-1', 'ANSWERED');
       await waitFor(() => expect(client.getMembers).toHaveBeenCalled());
 
       await memberEvent('member:joined', CUSTOMER);
@@ -311,7 +311,7 @@ describe('MediationCall', () => {
         ],
       });
 
-      await emit('legStatusUpdate', 'call-1', 'leg-1', 'ANSWERED');
+      await emit('legStatusUpdate', 'call-1', 'call-1', 'ANSWERED');
 
       await waitFor(() =>
         expect(within(participant('Lucía Pérez')).getByText('Connected')).toBeInTheDocument(),
@@ -322,7 +322,7 @@ describe('MediationCall', () => {
     it('ignores the events of other conversations', async () => {
       const { emit, client } = await joined();
 
-      await emit('legStatusUpdate', 'call-1', 'leg-1', 'ANSWERED');
+      await emit('legStatusUpdate', 'call-1', 'call-1', 'ANSWERED');
       await waitFor(() => expect(client.getConversationId).toHaveBeenCalledWith(INCIDENT_ID));
       await waitFor(() => expect(client.getMembers).toHaveBeenCalledWith(CONVERSATION_ID));
 
@@ -339,7 +339,7 @@ describe('MediationCall', () => {
       const { emit, memberEvent } = await joined();
 
       await memberEvent('member:joined', CUSTOMER);
-      await emit('legStatusUpdate', 'call-1', 'leg-1', 'ANSWERED');
+      await emit('legStatusUpdate', 'call-1', 'call-1', 'ANSWERED');
 
       await waitFor(() =>
         expect(within(participant('Lucía Pérez')).getByText('Connected')).toBeInTheDocument(),
@@ -350,7 +350,7 @@ describe('MediationCall', () => {
       const { emit, memberEvent, client } = await joined();
 
       client.getMembers.mockRejectedValue(new Error('forbidden'));
-      await emit('legStatusUpdate', 'call-1', 'leg-1', 'ANSWERED');
+      await emit('legStatusUpdate', 'call-1', 'call-1', 'ANSWERED');
       await waitFor(() => expect(client.getMembers).toHaveBeenCalled());
 
       await memberEvent('member:joined', CUSTOMER);
@@ -368,7 +368,7 @@ describe('MediationCall', () => {
       const { emit, client } = await joined();
 
       client.getConversationId.mockRejectedValue(new Error('not found'));
-      await emit('legStatusUpdate', 'call-1', 'leg-1', 'ANSWERED');
+      await emit('legStatusUpdate', 'call-1', 'call-1', 'ANSWERED');
       await waitFor(() => expect(client.getConversationId).toHaveBeenCalled());
 
       await emit('memberEvent', {

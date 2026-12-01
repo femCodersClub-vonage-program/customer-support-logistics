@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { buildCommunication, buildEvent } from '../test/incident-detail';
 
 import {
+  isDriverRemovedFromCall,
   isDriverReplyReason,
   isMediationOutcome,
   latestDriverCall,
@@ -12,11 +13,11 @@ import {
   toMediationError,
 } from './mediation';
 
-function apiError(status: number, code?: string) {
+function apiError(status: number, code?: string, message = 'x') {
   return new ApiError(
     'failed',
     status,
-    code === undefined ? undefined : { error: { code, message: 'x' } },
+    code === undefined ? undefined : { error: { code, message } },
   );
 }
 
@@ -91,10 +92,28 @@ describe('outcomeToStatusBody', () => {
   });
 });
 
+describe('isDriverRemovedFromCall', () => {
+  it('returns true only when a participant_removed event targets the driver', () => {
+    expect(isDriverRemovedFromCall([])).toBe(false);
+    expect(
+      isDriverRemovedFromCall([buildEvent({ kind: 'participant_removed', reason: 'customer' })]),
+    ).toBe(false);
+    expect(
+      isDriverRemovedFromCall([buildEvent({ kind: 'participant_removed', reason: 'driver' })]),
+    ).toBe(true);
+  });
+});
+
 describe('toMediationError', () => {
   it.each([
     [apiError(409, 'INVALID_TRANSITION'), 'INVALID_TRANSITION'],
     [apiError(409, 'TRANSITION_NOT_ALLOWED_FOR_ACTOR'), 'INVALID_TRANSITION'],
+    [
+      apiError(409, 'CONFLICT', 'A call to the driver is already in progress'),
+      'DRIVER_CALL_IN_PROGRESS',
+    ],
+    [apiError(409, 'CONFLICT', 'The mediation call has ended'), 'CALL_ENDED'],
+    [apiError(409, 'CONFLICT', 'The driver was removed from the call'), 'DRIVER_REMOVED'],
     [apiError(409, 'CONFLICT'), 'CONFLICT'],
     [apiError(502, 'BAD_GATEWAY'), 'BAD_GATEWAY'],
     [apiError(404), 'NOT_FOUND'],

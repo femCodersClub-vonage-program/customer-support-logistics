@@ -248,7 +248,9 @@
       "callAgain": "Volver a llamar al conductor",
       "pending": "Llamando…",
       "notifyFirst": "Hay que avisar al conductor antes de iniciar la mediación.",
-      "noDriver": "Esta incidencia no tiene conductor al que llamar."
+      "noDriver": "Esta incidencia no tiene conductor al que llamar.",
+      "callEnded": "La llamada se ha terminado para todos. Reábrela antes de volver a llamar al conductor.",
+      "driverRemoved": "El conductor fue quitado de esta llamada y no se le puede volver a llamar."
     },
     "call": {
       "title": "Llamada con el cliente",
@@ -353,7 +355,10 @@
     "closed": "La mediación está cerrada.",
     "errors": {
       "INVALID_TRANSITION": "La incidencia ha cambiado mientras tanto. Recarga la página y vuelve a intentarlo.",
-      "CONFLICT": "Ahora no se puede hacer, por ejemplo porque aún hay una llamada activa con el conductor.",
+      "DRIVER_CALL_IN_PROGRESS": "Ahora no se puede hacer la llamada porque aún hay una llamada activa con el conductor.",
+      "CALL_ENDED": "La llamada de mediación se ha terminado para todos. Reábrela antes de volver a llamar al conductor.",
+      "DRIVER_REMOVED": "El conductor fue quitado de esta llamada y no se le puede volver a llamar.",
+      "CONFLICT": "Esta acción no se puede realizar ahora mismo. Recarga la página y vuelve a intentarlo.",
       "BAD_GATEWAY": "Vonage no ha podido hacer la llamada. Vuelve a intentarlo en un momento.",
       "NOT_FOUND": "La incidencia ya no existe.",
       "INVALID_OUTCOME": "Elige un resultado y no te extiendas en la nota.",

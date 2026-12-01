@@ -49,7 +49,7 @@ async function connectedCall(locale: 'en' | 'es' = 'en', callEnded = false) {
     screen.getByRole('button', { name: locale === 'en' ? 'Join call' : 'Unirme a la llamada' }),
   );
   await waitFor(() => expect(fake.client.serverCall).toHaveBeenCalled());
-  await fake.emit('legStatusUpdate', 'call-1', 'leg-1', 'ANSWERED');
+  await fake.emit('legStatusUpdate', 'call-1', 'call-1', 'ANSWERED');
   await waitFor(() => expect(fake.client.getMembers).toHaveBeenCalled());
 
   const memberEvent = (
@@ -380,6 +380,28 @@ describe('call controls', () => {
       expect(
         screen.queryByRole('button', { name: 'Remove Marc Soler from the call' }),
       ).not.toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Remove Lucía Pérez from the call' }),
+      ).toBeInTheDocument();
+    });
+
+    it('keeps the agent connected when removing a participant emits legStatusUpdate for their leg', async () => {
+      const { client, emit, memberEvent } = await connectedCall();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Remove Marc Soler from the call' }));
+      fireEvent.click(
+        within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Remove' }),
+      );
+
+      await waitFor(() =>
+        expect(removeMediationParticipant).toHaveBeenCalledWith(INCIDENT_ID, 'driver'),
+      );
+
+      await emit('legStatusUpdate', 'call-1', 'driver-leg-99', 'COMPLETED');
+      await memberEvent('member:left', DRIVER);
+
+      expect(screen.getByRole('status')).toHaveTextContent('Connected');
+      expect(client.deleteSession).not.toHaveBeenCalled();
       expect(
         screen.getByRole('button', { name: 'Remove Lucía Pérez from the call' }),
       ).toBeInTheDocument();

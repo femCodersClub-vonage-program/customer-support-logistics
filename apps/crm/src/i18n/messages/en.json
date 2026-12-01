@@ -248,7 +248,9 @@
       "callAgain": "Call driver again",
       "pending": "Calling…",
       "notifyFirst": "The driver has to be notified before the mediation can start.",
-      "noDriver": "This incident has no driver to call."
+      "noDriver": "This incident has no driver to call.",
+      "callEnded": "The call was ended for everyone. Reopen it before calling the driver again.",
+      "driverRemoved": "The driver was removed from this call and can't be called again."
     },
     "call": {
       "title": "Call with the customer",
@@ -353,7 +355,10 @@
     "closed": "The mediation is closed.",
     "errors": {
       "INVALID_TRANSITION": "The incident changed in the meantime. Reload the page and try again.",
-      "CONFLICT": "This can't be done right now, for example because a call to the driver is still active.",
+      "DRIVER_CALL_IN_PROGRESS": "Can't place the call because a call to the driver is still active.",
+      "CALL_ENDED": "The mediation call was ended for everyone. Reopen it before calling the driver again.",
+      "DRIVER_REMOVED": "The driver was removed from this call and can't be called again.",
+      "CONFLICT": "This can't be done right now. Reload the page and try again.",
       "BAD_GATEWAY": "Vonage couldn't place the call. Try again in a moment.",
       "NOT_FOUND": "The incident no longer exists.",
       "INVALID_OUTCOME": "Choose an outcome and keep the note short.",

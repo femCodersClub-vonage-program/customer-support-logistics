@@ -1,6 +1,9 @@
+'use client';
+
 import { UNASSIGNED_AGENT } from '@csl/contracts';
 import { INCIDENT_STATUSES, INCIDENT_TYPES } from '@csl/shared-types';
 import { useTranslations } from 'next-intl';
+import { useEffect, useRef } from 'react';
 
 import { ASSIGNEE_ME, firstParam } from '../lib/inbox-query';
 
@@ -23,6 +26,35 @@ export function InboxFilters({
   const tStatus = useTranslations('incident.status');
   const tType = useTranslations('incident.type');
   const sort = firstParam(params.sort);
+  const dropdownRef = useRef<HTMLDetailsElement>(null);
+  const triggerRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    function handleOutsidePointerDown(event: PointerEvent) {
+      const dropdown = dropdownRef.current;
+
+      if (dropdown?.open && event.target instanceof Node && !dropdown.contains(event.target)) {
+        dropdown.open = false;
+      }
+    }
+
+    function handleEscape(event: KeyboardEvent) {
+      const dropdown = dropdownRef.current;
+
+      if (event.key === 'Escape' && dropdown?.open) {
+        dropdown.open = false;
+        triggerRef.current?.focus();
+      }
+    }
+
+    document.addEventListener('pointerdown', handleOutsidePointerDown);
+    document.addEventListener('keydown', handleEscape);
+
+    return () => {
+      document.removeEventListener('pointerdown', handleOutsidePointerDown);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, []);
 
   return (
     <form method="get" action="/inbox" className={styles.form}>
@@ -31,8 +63,8 @@ export function InboxFilters({
 
       <div className={styles.group}>
         <span>{t('filters.status')}</span>
-        <details className={styles.dropdown}>
-          <summary className={styles.summary}>
+        <details ref={dropdownRef} className={styles.dropdown}>
+          <summary ref={triggerRef} className={styles.summary}>
             {status.length > 0
               ? status.map((value) => tStatus(value)).join(', ')
               : t('filters.any')}
