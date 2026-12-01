@@ -191,8 +191,11 @@ export function useMediationCall(
       connection.listeners = [
         [
           'legStatusUpdate',
-          client.on('legStatusUpdate', (id, _legId, status) => {
-            if (!isOurs(id)) {
+          client.on('legStatusUpdate', (id, legId, status) => {
+            // Vonage emits legStatusUpdate for every leg in the conversation, including other
+            // participants when they hang up or are removed. Only react to the agent's own leg;
+            // the agent's call ending is reported via callHangup (or legId === id).
+            if (!isOurs(id) || legId !== id) {
               return;
             }
 

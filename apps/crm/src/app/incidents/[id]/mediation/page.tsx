@@ -13,6 +13,7 @@ import { StatusBadge } from '../../../../components/StatusBadge';
 import { serverApi } from '../../../../lib/api.server';
 import {
   isCallEndedForEveryone,
+  isDriverRemovedFromCall,
   latestDriverCall,
   latestDriverReply,
 } from '../../../../lib/mediation';
@@ -98,6 +99,8 @@ export default async function MediationPage({ params }: MediationPageProps) {
   const incident = await loadIncident(id);
   const evidence = await serverApi.listEvidence(id);
   const driverCall = latestDriverCall(incident.communications);
+  const callEnded = isCallEndedForEveryone(incident.events);
+  const driverRemoved = isDriverRemovedFromCall(incident.events);
   const steps = driverConnectionSteps(incident);
 
   return (
@@ -126,7 +129,7 @@ export default async function MediationPage({ params }: MediationPageProps) {
               incidentId={incident.id}
               customerName={incident.customer.name}
               driverName={incident.driver?.name ?? null}
-              callEnded={isCallEndedForEveryone(incident.events)}
+              callEnded={callEnded}
             />
           ) : (
             <section className={styles.participants} aria-label={t('participants.title')}>
@@ -205,6 +208,8 @@ export default async function MediationPage({ params }: MediationPageProps) {
             status={incident.status}
             hasDriver={incident.driver !== null}
             call={driverCall}
+            callEnded={callEnded}
+            driverRemoved={driverRemoved}
           />
 
           <div className={styles.card}>
