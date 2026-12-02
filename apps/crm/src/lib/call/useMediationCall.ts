@@ -191,8 +191,11 @@ export function useMediationCall(
       connection.listeners = [
         [
           'legStatusUpdate',
-          client.on('legStatusUpdate', (id, _legId, status) => {
-            if (!isOurs(id)) {
+          client.on('legStatusUpdate', (id, legId, status) => {
+            // Vonage emits legStatusUpdate for every leg in the conversation, including other
+            // participants when they hang up or are removed. Only react to the agent's own leg;
+            // the agent's call ending is reported via callHangup (or legId === id).
+            if (!isOurs(id) || legId !== id) {
               return;
             }
 
@@ -387,6 +390,21 @@ export function useMediationCall(
       close(connectionRef.current);
       connectionRef.current = null;
     }
+  }, [call.status]);
+
+  useEffect(() => {
+    if (!isCallActive(call.status)) {
+      return;
+    }
+
+    const warnBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+
+    window.addEventListener('beforeunload', warnBeforeUnload);
+
+    return () => window.removeEventListener('beforeunload', warnBeforeUnload);
   }, [call.status]);
 
   useEffect(

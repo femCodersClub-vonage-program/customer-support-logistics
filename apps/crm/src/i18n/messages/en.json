@@ -112,6 +112,31 @@
       "resolved": "Resolved",
       "escalated": "Escalated"
     },
+    "orderStatus": {
+      "pending": "Pending",
+      "in_transit": "In transit",
+      "delivered": "Delivered",
+      "failed": "Failed"
+    },
+    "timeline": {
+      "events": {
+        "created": "Incident created",
+        "evidence_uploaded": "Evidence uploaded",
+        "assigned": "Incident assigned",
+        "driver_notification_resent": "Driver notification resent",
+        "driver_replied": "Driver replied",
+        "driver_joined": "Driver joined the call",
+        "driver_unreachable": "Driver could not be reached after retries",
+        "participant_removed": "Participant removed from the call",
+        "participant_removed_driver": "Driver removed from the call",
+        "participant_removed_customer": "Customer removed from the call",
+        "mediation_call_ended": "Mediation call ended for everyone",
+        "mediation_reopened": "Mediation call reopened"
+      },
+      "reasons": {
+        "follow_up_needed": "Follow-up needed"
+      }
+    },
     "type": {
       "not_delivered": "Not delivered",
       "delayed": "Delayed",
@@ -176,6 +201,7 @@
     "incident": "Incident {id}",
     "backToInbox": "Inbox",
     "viewIncident": "View full incident",
+    "viewIncidentNewTab": "Opens the full incident in a new tab so the call stays connected",
     "participants": {
       "title": "Participants",
       "customerRole": "Customer · browser",
@@ -225,7 +251,9 @@
       "callAgain": "Call driver again",
       "pending": "Calling…",
       "notifyFirst": "The driver has to be notified before the mediation can start.",
-      "noDriver": "This incident has no driver to call."
+      "noDriver": "This incident has no driver to call.",
+      "callEnded": "The call was ended for everyone. Reopen it before calling the driver again.",
+      "driverRemoved": "The driver was removed from this call and can't be called again."
     },
     "call": {
       "title": "Call with the customer",
@@ -302,12 +330,12 @@
         "cancel": "Cancel",
         "endForAll": {
           "title": "End the call for everyone?",
-          "body": "The customer and the driver will be disconnected, and you too. This can't be undone.",
+          "body": "The customer and the driver will be disconnected, and you too. You can reopen the call later if needed.",
           "confirm": "End call for everyone"
         },
         "remove": {
           "title": "Remove {name} from the call?",
-          "body": "{name} will be disconnected from the call. The others stay on it.",
+          "body": "{name} will be disconnected from the call and won't be able to rejoin this incident's call. The others stay on it.",
           "confirm": "Remove"
         }
       },
@@ -330,7 +358,10 @@
     "closed": "The mediation is closed.",
     "errors": {
       "INVALID_TRANSITION": "The incident changed in the meantime. Reload the page and try again.",
-      "CONFLICT": "This can't be done right now, for example because a call to the driver is still active.",
+      "DRIVER_CALL_IN_PROGRESS": "Can't place the call because a call to the driver is still active.",
+      "CALL_ENDED": "The mediation call was ended for everyone. Reopen it before calling the driver again.",
+      "DRIVER_REMOVED": "The driver was removed from this call and can't be called again.",
+      "CONFLICT": "This can't be done right now. Reload the page and try again.",
       "BAD_GATEWAY": "Vonage couldn't place the call. Try again in a moment.",
       "NOT_FOUND": "The incident no longer exists.",
       "INVALID_OUTCOME": "Choose an outcome and keep the note short.",

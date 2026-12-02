@@ -10,7 +10,7 @@ import { IncidentLive } from '../../../components/IncidentLive';
 import { PhoneReveal } from '../../../components/PhoneReveal';
 import { StatusBadge } from '../../../components/StatusBadge';
 import { currentAgentId, serverApi } from '../../../lib/api.server';
-import { isDriverReplyReason } from '../../../lib/mediation';
+import { formatIncidentEventDescription } from '../../../lib/incident-timeline';
 
 import styles from './page.module.css';
 
@@ -47,10 +47,7 @@ export default async function IncidentPage({ params }: IncidentPageProps) {
       kind: 'event' as const,
       actor: event.actor,
       actorId: event.actorId,
-      description:
-        event.actor === 'driver' && isDriverReplyReason(event.reason)
-          ? tSummary(`driverReply.${event.reason}`)
-          : (event.reason ?? `${event.fromStatus ?? t('notAvailable')} → ${event.toStatus}`),
+      description: formatIncidentEventDescription(event, { t, tSummary }),
     })),
     ...incident.communications.map((communication) => ({
       id: communication.id,
@@ -160,7 +157,7 @@ export default async function IncidentPage({ params }: IncidentPageProps) {
             </h2>
             <p className={styles.mono}>{incident.order.id}</p>
             <p>{incident.order.address}</p>
-            <p className={styles.muted}>{incident.order.status}</p>
+            <p className={styles.muted}>{t(`orderStatus.${incident.order.status}`)}</p>
             <p className={styles.muted}>{incident.order.routeId ?? t('notAvailable')}</p>
           </section>
 
