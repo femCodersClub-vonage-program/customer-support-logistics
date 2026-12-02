@@ -1,4 +1,4 @@
-﻿import Link from 'next/link';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
 import { ConnectionStatus } from './ConnectionStatus';

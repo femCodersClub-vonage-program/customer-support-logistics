@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import Link from 'next/link';
@@ -83,7 +83,11 @@ export function SideNav({ id, collapsed, onToggle }: SideNavProps) {
         title={toggleLabel}
         onClick={onToggle}
       >
-        {collapsed ? <PanelLeftOpen size={20} /> : <PanelLeftClose size={20} />}
+        {collapsed ? (
+          <PanelLeftOpen size={20} aria-hidden="true" />
+        ) : (
+          <PanelLeftClose size={20} aria-hidden="true" />
+        )}
       </button>
 
       <nav

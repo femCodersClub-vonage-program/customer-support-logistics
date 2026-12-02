@@ -1,4 +1,4 @@
-﻿import { Space_Grotesk } from 'next/font/google';
+import { Space_Grotesk } from 'next/font/google';
 import { cookies } from 'next/headers';
 import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getTranslations } from 'next-intl/server';

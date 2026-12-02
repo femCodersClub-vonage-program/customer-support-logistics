@@ -5,6 +5,7 @@
   align-items: center;
   min-width: 0;
   padding: 16px 10px;
+  overflow: hidden;
   background-color: var(--color-surface);
   border-right: 1px solid var(--color-border-card);
 }
@@ -42,6 +43,7 @@
   flex: 1;
   width: 100%;
   min-width: 0;
+  overflow: hidden;
 }
 
 .list {
@@ -65,6 +67,7 @@
   font-size: 0.9375rem;
   font-weight: 500;
   text-decoration: none;
+  white-space: nowrap;
   transition:
     background-color 0.15s ease,
     color 0.15s ease;
@@ -100,6 +103,13 @@
   }
 
   .toggleButton {
+    width: 44px;
+    height: 44px;
+    flex-basis: 44px;
+    margin-bottom: 10px;
+  }
+
+  .sidebar:has(.collapsed) .toggleButton {
     margin-bottom: 0;
   }
 
@@ -120,6 +130,8 @@
 }
 
 .collapsed {
+  flex: 0;
+  height: 0;
   min-width: 0;
   min-height: 0;
   padding: 0;
