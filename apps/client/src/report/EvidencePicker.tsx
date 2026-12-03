@@ -207,7 +207,9 @@ export function EvidencePicker({
           {files.map((file) => (
             <li key={keyOf(file)} className="evidence__item">
               <EvidencePreview file={file} />
-              <span className="evidence__name">{file.name}</span>
+              <span className="evidence__name" title={file.name}>
+                {file.name}
+              </span>
               <button
                 type="button"
                 className="pwa-button pwa-button--secondary"
