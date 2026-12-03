@@ -111,6 +111,10 @@ export function ReportForm({
   }, [isUploading, slowUploadNoticeMs]);
 
   const trimmed = description.trim();
+  const isOverLimit = trimmed.length > INCIDENT_DESCRIPTION_MAX_LENGTH;
+  const descriptionError = isOverLimit
+    ? t('errors.descriptionTooLong', { max: INCIDENT_DESCRIPTION_MAX_LENGTH })
+    : errors.description;
   const typeErrorId = `${id}-type-error`;
   const descriptionId = `${id}-description`;
   const hintId = `${id}-hint`;
@@ -122,11 +126,7 @@ export function ReportForm({
   }
 
   function clearTypeError() {
-    setErrors(({ description: descriptionError }) =>
-      descriptionError === undefined || trimmed.length <= INCIDENT_DESCRIPTION_MAX_LENGTH
-        ? {}
-        : { description: descriptionError },
-    );
+    setErrors({});
   }
 
   function clearDescriptionError() {
@@ -453,22 +453,25 @@ export function ReportForm({
           value={description}
           readOnly={formLocked}
           aria-required={type === 'other'}
-          aria-invalid={errors.description !== undefined}
-          aria-describedby={errors.description ? `${hintId} ${descriptionErrorId}` : hintId}
+          aria-invalid={descriptionError !== undefined}
+          aria-describedby={descriptionError ? `${hintId} ${descriptionErrorId}` : hintId}
           onChange={(event) => {
             setDescription(event.target.value);
             clearDescriptionError();
           }}
         />
-        <p id={hintId} className="report-form__hint">
+        <p
+          id={hintId}
+          className={`report-form__hint${isOverLimit ? ' report-form__hint--over-limit' : ''}`}
+        >
           {t(type === 'other' ? 'hintRequired' : 'hintOptional', {
             count: trimmed.length,
             max: INCIDENT_DESCRIPTION_MAX_LENGTH,
           })}
         </p>
-        {errors.description && (
+        {descriptionError && (
           <p id={descriptionErrorId} role="alert" className="report-form__error">
-            {errors.description}
+            {descriptionError}
           </p>
         )}
       </div>
