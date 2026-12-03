@@ -1,5 +1,6 @@
 'use client';
 
+import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -7,6 +8,12 @@ import { useTranslations } from 'next-intl';
 import { ASSIGNEE_ME } from '../lib/inbox-query';
 
 import styles from './SideNav.module.css';
+
+interface SideNavProps {
+  id: string;
+  collapsed: boolean;
+  onToggle: () => void;
+}
 
 interface NavItem {
   href: string;
@@ -59,30 +66,55 @@ const NAV_ITEMS: readonly NavItem[] = [
   },
 ];
 
-export function SideNav() {
+export function SideNav({ id, collapsed, onToggle }: SideNavProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const t = useTranslations('nav');
+  const toggleLabel = collapsed ? t('expand') : t('collapse');
 
   return (
-    <nav aria-label={t('label')} className={styles.nav}>
-      <ul className={styles.list}>
-        {NAV_ITEMS.map(({ href, labelKey, isActive }) => {
-          const active = isActive(pathname, searchParams);
+    <aside className={styles.sidebar}>
+      <button
+        type="button"
+        className={styles.toggleButton}
+        aria-expanded={!collapsed}
+        aria-controls={id}
+        aria-label={toggleLabel}
+        title={toggleLabel}
+        onClick={onToggle}
+      >
+        {collapsed ? (
+          <PanelLeftOpen size={20} aria-hidden="true" />
+        ) : (
+          <PanelLeftClose size={20} aria-hidden="true" />
+        )}
+      </button>
 
-          return (
-            <li key={href}>
-              <Link
-                href={href}
-                className={active ? `${styles.link} ${styles.active}` : styles.link}
-                aria-current={active ? 'page' : undefined}
-              >
-                {t(labelKey)}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
+      <nav
+        id={id}
+        aria-label={t('label')}
+        aria-hidden={collapsed}
+        inert={collapsed}
+        className={collapsed ? `${styles.nav} ${styles.collapsed}` : styles.nav}
+      >
+        <ul className={styles.list}>
+          {NAV_ITEMS.map(({ href, labelKey, isActive }) => {
+            const active = isActive(pathname, searchParams);
+
+            return (
+              <li key={href}>
+                <Link
+                  href={href}
+                  className={active ? `${styles.link} ${styles.active}` : styles.link}
+                  aria-current={active ? 'page' : undefined}
+                >
+                  {t(labelKey)}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+    </aside>
   );
 }
