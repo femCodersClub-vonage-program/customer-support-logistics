@@ -56,11 +56,14 @@
 .evidence__rejected {
   margin: 0;
   padding-inline-start: 1.25rem;
+  overflow-wrap: anywhere;
 }
 
 .evidence__list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.625rem;
+  min-width: 0;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -70,10 +73,15 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
+  min-width: 0;
   padding: 0.625rem;
   border: 1px solid var(--color-border-card);
   border-radius: var(--radius-md);
   background-color: var(--color-surface-subtle);
+}
+
+.evidence__item .pwa-button {
+  flex-shrink: 0;
 }
 
 .evidence-preview {

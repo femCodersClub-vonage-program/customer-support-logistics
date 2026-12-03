@@ -97,7 +97,7 @@ describe('EvidencePicker', () => {
 
     pick(photoCamera(), fileOf('photo.jpg', 'image/jpeg'));
 
-    expect(screen.getByText('photo.jpg')).toBeInTheDocument();
+    expect(screen.getByText('photo.jpg')).toHaveAttribute('title', 'photo.jpg');
     expect(container.querySelector('img')).toHaveAttribute('src', 'blob:preview');
   });
 

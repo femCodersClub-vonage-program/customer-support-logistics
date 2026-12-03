@@ -490,7 +490,9 @@ export function ReportForm({
               className={`report-uploads__item report-uploads__item--${entry.phase}`}
             >
               <div className="report-uploads__row">
-                <span className="report-uploads__name">{entry.file.name}</span>
+                <span className="report-uploads__name" title={entry.file.name}>
+                  {entry.file.name}
+                </span>
                 <span className="report-uploads__meta">
                   <span className="report-uploads__state">{uploadPhaseLabel(entry)}</span>
                   {entry.phase === 'failed' && createdIncidentId !== null && (
