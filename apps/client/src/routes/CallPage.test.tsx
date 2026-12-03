@@ -91,10 +91,16 @@ describe('/call/:id', () => {
     expect(fake.client.serverCall).toHaveBeenCalledWith({ incidentId: INCIDENT_ID });
     expect(status()).toHaveTextContent('Joining the call…');
 
-    fake.emit('legStatusUpdate', 'call-1', 'leg-1', 'ANSWERED');
+    fake.emit('legStatusUpdate', 'call-1', 'call-1', 'ANSWERED');
 
     expect(status()).toHaveTextContent('Connected');
     expect(screen.getByText('00:00')).toHaveAttribute('dateTime', 'PT0S');
+
+    fake.emit('legStatusUpdate', 'call-1', 'driver-leg-2', 'COMPLETED');
+
+    expect(status()).toHaveTextContent('Connected');
+    expect(screen.getByRole('button', { name: 'Hang up' })).toBeInTheDocument();
+    expect(fake.client.deleteSession).not.toHaveBeenCalled();
 
     fake.emit('callMediaReconnecting', 'call-1');
 

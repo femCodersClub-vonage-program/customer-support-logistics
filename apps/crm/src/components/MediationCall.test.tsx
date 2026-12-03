@@ -476,8 +476,10 @@ describe('MediationCall', () => {
     });
 
     it('hangs up and closes the session when the agent leaves the page', async () => {
+      const hangup = deferred<unknown>();
       const { client, join, unmount, listenerCount } = renderCall();
 
+      client.hangup.mockReturnValue(hangup.promise);
       await join();
       await waitFor(() => expect(client.serverCall).toHaveBeenCalled());
       await waitFor(() => expect(listenerCount()).toBeGreaterThan(0));
@@ -485,8 +487,12 @@ describe('MediationCall', () => {
       unmount();
 
       expect(client.hangup).toHaveBeenCalledWith('call-1');
-      expect(client.deleteSession).toHaveBeenCalled();
+      expect(client.deleteSession).not.toHaveBeenCalled();
       expect(listenerCount()).toBe(0);
+
+      hangup.resolve(undefined);
+
+      await waitFor(() => expect(client.deleteSession).toHaveBeenCalled());
     });
   });
 });

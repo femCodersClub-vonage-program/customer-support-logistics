@@ -46,6 +46,8 @@ interface Connection {
   conversationId: string | null | undefined;
   syncStarted: boolean;
   pendingEvents: MemberEvent[];
+  hungUp: boolean;
+  terminated: boolean;
   closed: boolean;
 }
 
@@ -61,7 +63,7 @@ function toFailure(error: unknown): CallFailure {
   return 'unknown';
 }
 
-function close(connection: Connection): void {
+async function close(connection: Connection, hangupCallId: string | null = null): Promise<void> {
   if (connection.closed) {
     return;
   }
@@ -73,7 +75,14 @@ function close(connection: Connection): void {
     connection.client.off(event, listener);
   }
 
-  connection.client.deleteSession().catch(() => undefined);
+  // Hang up the WebRTC leg before deleting the session: deleteSession only disconnects the
+  // signaling socket and would otherwise leave media alive or race with hangup.
+  if (hangupCallId !== null && !connection.hungUp) {
+    connection.hungUp = true;
+    await connection.client.hangup(hangupCallId).catch(() => undefined);
+  }
+
+  await connection.client.deleteSession().catch(() => undefined);
 }
 
 export function useMediationCall(
@@ -210,6 +219,8 @@ export function useMediationCall(
           'callHangup',
           client.on('callHangup', (id) => {
             if (isOurs(id)) {
+              connection.hungUp = true;
+              connection.terminated = true;
               dispatchCall({ type: 'dropped' });
             }
           }),
@@ -234,6 +245,7 @@ export function useMediationCall(
           'callMediaDisconnect',
           client.on('callMediaDisconnect', (id) => {
             if (isOurs(id)) {
+              connection.terminated = true;
               dispatchCall({ type: 'failed', failure: 'no_connection' });
             }
           }),
@@ -243,6 +255,7 @@ export function useMediationCall(
         [
           'sessionError',
           client.on('sessionError', (reason) => {
+            connection.terminated = true;
             dispatchCall({
               type: 'failed',
               failure: reason === 'EXPIRED_TOKEN' ? 'session_expired' : 'no_connection',
@@ -318,6 +331,8 @@ export function useMediationCall(
         conversationId: undefined,
         syncStarted: false,
         pendingEvents: [],
+        hungUp: false,
+        terminated: false,
         closed: false,
       };
       connectionRef.current = connection;
@@ -325,7 +340,10 @@ export function useMediationCall(
       await client.createSession(token.token);
 
       if (stale()) {
-        close(connection);
+        if (connectionRef.current === connection) {
+          connectionRef.current = null;
+        }
+        await close(connection);
         return;
       }
 
@@ -334,10 +352,13 @@ export function useMediationCall(
 
       const callId = await client.serverCall({ incidentId });
 
-      if (stale()) {
-        // The agent left while the call was being placed: hang up the leg that was just created.
-        await client.hangup(callId).catch(() => undefined);
-        close(connection);
+      if (stale() || connection.terminated) {
+        // The agent left or the session failed while the call was being placed: hang up the leg
+        // that was just created before deleting the session.
+        if (connectionRef.current === connection) {
+          connectionRef.current = null;
+        }
+        await close(connection, callId);
         return;
       }
 
@@ -345,7 +366,10 @@ export function useMediationCall(
       dispatchCall({ type: 'placed', callId });
     } catch (error) {
       if (connection !== null) {
-        close(connection);
+        if (connectionRef.current === connection) {
+          connectionRef.current = null;
+        }
+        void close(connection);
       }
 
       if (!stale()) {
@@ -360,8 +384,9 @@ export function useMediationCall(
     const connection = connectionRef.current;
     const callId = callIdRef.current;
 
-    if (hangup && connection !== null && callId !== null) {
-      await connection.client.hangup(callId).catch(() => undefined);
+    if (connection !== null && callId !== null) {
+      connectionRef.current = null;
+      await close(connection, hangup ? callId : null);
     }
 
     dispatchCall({ type: 'ended' });
@@ -386,9 +411,12 @@ export function useMediationCall(
   }, []);
 
   useEffect(() => {
-    if (!isCallActive(call.status) && connectionRef.current !== null) {
-      close(connectionRef.current);
+    const connection = connectionRef.current;
+    const callId = callIdRef.current;
+
+    if (!isCallActive(call.status) && connection !== null && callId !== null) {
       connectionRef.current = null;
+      void close(connection, callId);
     }
   }, [call.status]);
 
@@ -420,12 +448,8 @@ export function useMediationCall(
         return;
       }
 
-      if (isCallActive(statusRef.current)) {
-        connection.client.hangup(callId).catch(() => undefined);
-      }
-
-      close(connection);
       connectionRef.current = null;
+      void close(connection, callId);
     },
     [],
   );
