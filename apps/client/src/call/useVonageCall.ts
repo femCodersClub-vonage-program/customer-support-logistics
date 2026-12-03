@@ -33,6 +33,8 @@ interface Connection {
   client: CallClient;
   listeners: [CallClientEvent, symbol][];
   refreshTimer: ReturnType<typeof setTimeout> | undefined;
+  hungUp: boolean;
+  terminated: boolean;
   closed: boolean;
 }
 
@@ -60,10 +62,15 @@ function listen(
   connection.listeners = [
     [
       'legStatusUpdate',
-      client.on('legStatusUpdate', (id, _legId, status) => {
-        if (isOurs(id)) {
-          dispatch({ type: 'leg', status, at: Date.now() });
+      client.on('legStatusUpdate', (id, legId, status) => {
+        // Vonage emits legStatusUpdate for every leg in the conversation, including other
+        // participants when they hang up or are removed. Only react to the customer's own leg;
+        // the customer's call ending is reported via callHangup (or legId === id).
+        if (!isOurs(id) || legId !== id) {
+          return;
         }
+
+        dispatch({ type: 'leg', status, at: Date.now() });
       }),
     ],
     [
@@ -80,6 +87,8 @@ function listen(
       'callHangup',
       client.on('callHangup', (id, _quality, reason) => {
         if (isOurs(id)) {
+          connection.hungUp = true;
+          connection.terminated = true;
           dispatch({ type: 'hangup', by: reason === 'LOCAL_HANGUP' ? 'local' : 'remote' });
         }
       }),
@@ -104,6 +113,7 @@ function listen(
       'callMediaDisconnect',
       client.on('callMediaDisconnect', (id) => {
         if (isOurs(id)) {
+          connection.terminated = true;
           dispatch({ type: 'failed', failure: 'no_connection' });
         }
       }),
@@ -113,6 +123,7 @@ function listen(
     [
       'sessionError',
       client.on('sessionError', (reason) => {
+        connection.terminated = true;
         dispatch({
           type: 'failed',
           failure: reason === 'EXPIRED_TOKEN' ? 'session_expired' : 'no_connection',
@@ -122,7 +133,7 @@ function listen(
   ];
 }
 
-function close(connection: Connection): void {
+async function close(connection: Connection, hangupCallId: string | null = null): Promise<void> {
   if (connection.closed) {
     return;
   }
@@ -134,7 +145,14 @@ function close(connection: Connection): void {
     connection.client.off(event, listener);
   }
 
-  connection.client.deleteSession().catch(() => undefined);
+  // Hang up the WebRTC leg before deleting the session: deleteSession only disconnects the
+  // signaling socket and would otherwise leave media alive or race with hangup.
+  if (hangupCallId !== null && !connection.hungUp) {
+    connection.hungUp = true;
+    await connection.client.hangup(hangupCallId).catch(() => undefined);
+  }
+
+  await connection.client.deleteSession().catch(() => undefined);
 }
 
 export function useVonageCall(
@@ -144,6 +162,9 @@ export function useVonageCall(
   const [state, dispatch] = useReducer(callReducer, initialCallState);
   const connectionRef = useRef<Connection | null>(null);
   const callIdRef = useRef<string | null>(null);
+  // Counts the attempts to join. Whatever changes it (leaving the page, hanging up, or a new
+  // attempt) makes the one still waiting for the token, the SDK or the call stop where it is.
+  const attemptRef = useRef(0);
   const statusRef = useRef(state.status);
 
   statusRef.current = state.status;
@@ -177,10 +198,17 @@ export function useVonageCall(
       return;
     }
 
+    const attempt = ++attemptRef.current;
+    const stale = () => attemptRef.current !== attempt;
+
     dispatch({ type: 'join' });
     callIdRef.current = null;
 
     const microphone = await requestMic();
+
+    if (stale()) {
+      return;
+    }
 
     if (microphone !== 'granted') {
       dispatch({
@@ -198,32 +226,70 @@ export function useVonageCall(
         loadClient(),
       ]);
 
-      connection = { client, listeners: [], refreshTimer: undefined, closed: false };
+      if (stale()) {
+        return;
+      }
+
+      connection = {
+        client,
+        listeners: [],
+        refreshTimer: undefined,
+        hungUp: false,
+        terminated: false,
+        closed: false,
+      };
       connectionRef.current = connection;
 
       await client.createSession(token.token);
+
+      if (stale()) {
+        if (connectionRef.current === connection) {
+          connectionRef.current = null;
+        }
+        await close(connection);
+        return;
+      }
+
       listen(connection, dispatch, () => callIdRef.current, token.userName);
       scheduleRefresh(connection, token.expiresAt);
 
       const callId = await client.serverCall({ incidentId });
 
+      if (stale() || connection.terminated) {
+        // The customer left or the session failed while the call was being placed: hang up the
+        // leg that was just created before deleting the session.
+        if (connectionRef.current === connection) {
+          connectionRef.current = null;
+        }
+        await close(connection, callId);
+        return;
+      }
+
       callIdRef.current = callId;
       dispatch({ type: 'placed', callId });
     } catch (error) {
-      dispatch({ type: 'failed', failure: toFailure(error) });
-
       if (connection !== null) {
-        close(connection);
+        if (connectionRef.current === connection) {
+          connectionRef.current = null;
+        }
+        void close(connection);
+      }
+
+      if (!stale()) {
+        dispatch({ type: 'failed', failure: toFailure(error) });
       }
     }
   }, [incidentId, loadClient, requestMic, scheduleRefresh]);
 
   const hangup = useCallback(async () => {
+    attemptRef.current += 1;
+
     const connection = connectionRef.current;
     const callId = callIdRef.current;
 
     if (connection !== null && callId !== null) {
-      await connection.client.hangup(callId).catch(() => undefined);
+      connectionRef.current = null;
+      await close(connection, callId);
     }
 
     dispatch({ type: 'hangup', by: 'local' });
@@ -248,27 +314,30 @@ export function useVonageCall(
   }, [state.muted]);
 
   useEffect(() => {
-    if (!isCallActive(state.status) && connectionRef.current !== null) {
-      close(connectionRef.current);
+    const connection = connectionRef.current;
+    const callId = callIdRef.current;
+
+    if (!isCallActive(state.status) && connection !== null && callId !== null) {
       connectionRef.current = null;
+      void close(connection, callId);
     }
   }, [state.status]);
 
   useEffect(
     () => () => {
+      attemptRef.current += 1;
+
       const connection = connectionRef.current;
       const callId = callIdRef.current;
 
-      if (connection === null) {
+      // Without a call id, join() is still placing the call: it sees that it is stale and hangs
+      // up and closes by itself, once it knows which call it created.
+      if (connection === null || callId === null) {
         return;
       }
 
-      if (callId !== null && isCallActive(statusRef.current)) {
-        connection.client.hangup(callId).catch(() => undefined);
-      }
-
-      close(connection);
       connectionRef.current = null;
+      void close(connection, callId);
     },
     [],
   );
