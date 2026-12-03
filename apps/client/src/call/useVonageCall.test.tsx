@@ -71,12 +71,24 @@ describe('useVonageCall', () => {
     const { emit, result, join } = renderCall();
 
     await join();
-    emit('legStatusUpdate', 'call-1', 'leg-1', 'ANSWERED');
+    emit('legStatusUpdate', 'call-1', 'call-1', 'ANSWERED');
 
     expect(result.current.state).toMatchObject({
       status: 'connected',
       connectedAt: expect.any(Number),
     });
+  });
+
+  it('keeps the customer connected when another participant leg completes', async () => {
+    const { client, emit, result, join } = renderCall();
+
+    await join();
+    emit('legStatusUpdate', 'call-1', 'call-1', 'ANSWERED');
+    emit('legStatusUpdate', 'call-1', 'driver-leg-2', 'COMPLETED');
+
+    expect(result.current.state.status).toBe('connected');
+    expect(client.hangup).not.toHaveBeenCalled();
+    expect(client.deleteSession).not.toHaveBeenCalled();
   });
 
   it('is connected once the customer joins the conversation, even without ANSWERED', async () => {
@@ -97,7 +109,7 @@ describe('useVonageCall', () => {
     const { emit, result, join } = renderCall();
 
     await join();
-    emit('legStatusUpdate', 'call-2', 'leg-2', 'ANSWERED');
+    emit('legStatusUpdate', 'call-2', 'call-2', 'ANSWERED');
     emit('callHangup', 'call-2', null, 'REMOTE_HANGUP');
 
     expect(result.current.state.status).toBe('ringing');
@@ -161,6 +173,35 @@ describe('useVonageCall', () => {
     expect(listenerCount()).toBe(0);
   });
 
+  it('waits for hangup to finish before deleting the session on local hangup', async () => {
+    let finishHangup!: () => void;
+    const { client, result, join } = renderCall();
+
+    client.hangup.mockReturnValue(
+      new Promise<void>((resolve) => {
+        finishHangup = resolve;
+      }),
+    );
+
+    await join();
+    let hangingUp!: Promise<void>;
+
+    act(() => {
+      hangingUp = result.current.hangup();
+    });
+
+    expect(client.hangup).toHaveBeenCalledWith('call-1');
+    expect(client.deleteSession).not.toHaveBeenCalled();
+
+    await act(async () => {
+      finishHangup();
+      await hangingUp;
+    });
+
+    expect(client.deleteSession).toHaveBeenCalled();
+    expect(result.current.state).toMatchObject({ status: 'ended', endedBy: 'local' });
+  });
+
   it('ends the call when the other side hangs up', async () => {
     const { client, emit, result, join } = renderCall();
 
@@ -175,7 +216,7 @@ describe('useVonageCall', () => {
     const { client, emit, result, join } = renderCall();
 
     await join();
-    emit('legStatusUpdate', 'call-1', 'leg-1', 'ANSWERED');
+    emit('legStatusUpdate', 'call-1', 'call-1', 'ANSWERED');
     await act(() => result.current.toggleMute());
 
     expect(client.mute).toHaveBeenCalledWith('call-1');
@@ -204,7 +245,7 @@ describe('useVonageCall', () => {
     const { emit, result, join } = renderCall();
 
     await join();
-    emit('legStatusUpdate', 'call-1', 'leg-1', 'ANSWERED');
+    emit('legStatusUpdate', 'call-1', 'call-1', 'ANSWERED');
     emit(lost, 'call-1');
 
     expect(result.current.state.status).toBe('reconnecting');
@@ -218,21 +259,25 @@ describe('useVonageCall', () => {
     ['EXPIRED_TOKEN', 'session_expired'],
     ['TRANSPORT_CLOSED', 'no_connection'],
   ] as const)('fails when the session ends with %s', async (reason, failure) => {
-    const { emit, result, join } = renderCall();
+    const { client, emit, result, join } = renderCall();
 
     await join();
     emit('sessionError', reason);
 
     expect(result.current.state).toMatchObject({ status: 'failed', failure });
+    expect(client.hangup).toHaveBeenCalledWith('call-1');
+    await waitFor(() => expect(client.deleteSession).toHaveBeenCalled());
   });
 
   it('fails without connection when the call media disconnects', async () => {
-    const { emit, result, join } = renderCall();
+    const { client, emit, result, join } = renderCall();
 
     await join();
     emit('callMediaDisconnect', 'call-1', 'networkChange');
 
     expect(result.current.state).toMatchObject({ status: 'failed', failure: 'no_connection' });
+    expect(client.hangup).toHaveBeenCalledWith('call-1');
+    await waitFor(() => expect(client.deleteSession).toHaveBeenCalled());
   });
 
   it('refreshes the session with a new token before it expires', async () => {
@@ -250,13 +295,53 @@ describe('useVonageCall', () => {
     expect(tokenBodies).toEqual([{ incidentId: INCIDENT_ID }, { incidentId: INCIDENT_ID }]);
   });
 
-  it('hangs up and closes the session when the page goes away mid-call', async () => {
+  it('waits for hangup to finish before deleting the session when the page goes away mid-call', async () => {
+    let finishHangup!: () => void;
     const { client, join, unmount } = renderCall();
+
+    client.hangup.mockReturnValue(
+      new Promise<void>((resolve) => {
+        finishHangup = resolve;
+      }),
+    );
 
     await join();
     unmount();
 
     expect(client.hangup).toHaveBeenCalledWith('call-1');
-    expect(client.deleteSession).toHaveBeenCalled();
+    expect(client.deleteSession).not.toHaveBeenCalled();
+
+    finishHangup();
+    await waitFor(() => expect(client.deleteSession).toHaveBeenCalled());
+  });
+
+  it('hangs up and closes the session if the page unmounts while the call is being placed', async () => {
+    let resolveCall!: (callId: string) => void;
+    const { client, result, unmount, listenerCount } = renderCall();
+
+    client.serverCall.mockReturnValue(
+      new Promise<string>((resolve) => {
+        resolveCall = resolve;
+      }),
+    );
+
+    let joining!: Promise<void>;
+
+    act(() => {
+      joining = result.current.join();
+    });
+    await waitFor(() => expect(client.serverCall).toHaveBeenCalled());
+
+    unmount();
+    expect(client.hangup).not.toHaveBeenCalled();
+
+    await act(async () => {
+      resolveCall('call-late');
+      await joining;
+    });
+
+    expect(client.hangup).toHaveBeenCalledWith('call-late');
+    await waitFor(() => expect(client.deleteSession).toHaveBeenCalled());
+    expect(listenerCount()).toBe(0);
   });
 });
