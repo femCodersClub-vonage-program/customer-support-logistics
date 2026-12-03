@@ -208,13 +208,16 @@ describe('ReportForm', () => {
       );
     });
 
-    it('keeps warning while the description stays over the limit and stops once it fits', () => {
+    it('keeps warning while the description stays over the limit and sends once it fits', async () => {
       answerWith(incidentCreated);
       renderForm();
 
       choose('Damaged');
       write('a'.repeat(1001));
       send();
+
+      expect(bodies).toHaveLength(0);
+
       write('a'.repeat(1002));
 
       expect(description()).toBeInvalid();
@@ -227,6 +230,13 @@ describe('ReportForm', () => {
       expect(screen.getByText('Optional · 1000 / 1000')).not.toHaveClass(
         'report-form__hint--over-limit',
       );
+
+      send();
+
+      expect(await screen.findByText(`/incidents/${INCIDENT_ID}`)).toBeInTheDocument();
+      expect(bodies).toEqual([
+        { orderId: ORDER_ID, type: 'damaged', description: 'a'.repeat(1000) },
+      ]);
     });
 
     it('shows the live warning in Spanish', () => {

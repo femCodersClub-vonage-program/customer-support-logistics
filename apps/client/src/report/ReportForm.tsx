@@ -126,11 +126,7 @@ export function ReportForm({
   }
 
   function clearTypeError() {
-    setErrors(({ description: descriptionError }) =>
-      descriptionError === undefined || trimmed.length <= INCIDENT_DESCRIPTION_MAX_LENGTH
-        ? {}
-        : { description: descriptionError },
-    );
+    setErrors({});
   }
 
   function clearDescriptionError() {

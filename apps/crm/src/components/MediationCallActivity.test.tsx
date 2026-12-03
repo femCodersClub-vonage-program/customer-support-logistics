@@ -73,9 +73,11 @@ describe('MediationCallActivity', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Leave the call' }));
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Call ended'));
 
-    const endedLink = screen.getByRole('link', { name: 'View full incident' });
-    expect(endedLink).not.toHaveAttribute('target');
-    expect(endedLink).not.toHaveAttribute('rel');
+    await waitFor(() => {
+      const endedLink = screen.getByRole('link', { name: 'View full incident' });
+      expect(endedLink).not.toHaveAttribute('target');
+      expect(endedLink).not.toHaveAttribute('rel');
+    });
 
     const endedUnload = new Event('beforeunload', { cancelable: true });
     window.dispatchEvent(endedUnload);
@@ -103,9 +105,11 @@ describe('MediationCallActivity', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Unirme a la llamada' }));
     await waitFor(() => expect(fake.client.serverCall).toHaveBeenCalled());
 
-    expect(screen.getByRole('link', { name: 'Ver ficha completa' })).toHaveAttribute(
-      'title',
-      'Abre la ficha en una pestaña nueva para no cortar la llamada',
+    await waitFor(() =>
+      expect(screen.getByRole('link', { name: 'Ver ficha completa' })).toHaveAttribute(
+        'title',
+        'Abre la ficha en una pestaña nueva para no cortar la llamada',
+      ),
     );
   });
 });
