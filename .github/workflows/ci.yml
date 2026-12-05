@@ -105,3 +105,20 @@ jobs:
       - run: pnpm exec turbo run test --filter=./apps/crm
       - name: Build
         run: pnpm exec turbo run build --filter=./apps/crm
+
+  landing:
+    name: Landing (React + Vite)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec turbo run lint --filter=./apps/landing
+      - run: pnpm --filter ./apps/landing run format:check
+      - run: pnpm exec turbo run test --filter=./apps/landing
+      - name: Type-check and build
+        run: pnpm exec turbo run build --filter=./apps/landing
