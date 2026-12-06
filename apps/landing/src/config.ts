@@ -1,3 +1,5 @@
+import type { MemberRoleKey } from './i18n.ts';
+
 export const APP_URLS = {
   client: import.meta.env.VITE_CLIENT_URL || 'https://client-production-8cd55b5b.up.railway.app',
   crm: import.meta.env.VITE_CRM_URL || 'https://crm-production-cd0f5ed8.up.railway.app',
@@ -10,7 +12,7 @@ export const APP_URLS = {
 
 export interface TeamMember {
   name: string;
-  role: string;
+  roleKey: MemberRoleKey;
   github: string;
   initials: string;
 }
@@ -18,31 +20,31 @@ export interface TeamMember {
 export const CORE_TEAM: readonly TeamMember[] = [
   {
     name: 'Elvia Benedith',
-    role: 'Team Lead',
+    roleKey: 'teamLead',
     github: 'ElviaBth',
     initials: 'EB',
   },
   {
     name: 'Clàudia López',
-    role: 'Developer',
+    roleKey: 'developer',
     github: 'claudiabcn',
     initials: 'CL',
   },
   {
     name: 'Paula García',
-    role: 'Developer',
+    roleKey: 'developer',
     github: 'paula-gi',
     initials: 'PG',
   },
   {
     name: 'Alba Riera Velázquez',
-    role: 'Developer',
+    roleKey: 'developer',
     github: 'rieradipe',
     initials: 'AR',
   },
   {
     name: 'Violeta Cobo',
-    role: 'QA Engineer',
+    roleKey: 'qaEngineer',
     github: 'viio1',
     initials: 'VC',
   },
@@ -51,42 +53,23 @@ export const CORE_TEAM: readonly TeamMember[] = [
 export const MENTORS: readonly TeamMember[] = [
   {
     name: 'Irina Ichim',
-    role: 'Mentor',
+    roleKey: 'mentor',
     github: 'Irina-Ichim',
     initials: 'II',
   },
   {
     name: 'Gabriela Bustamante',
-    role: 'Mentor',
+    roleKey: 'mentor',
     github: 'GabyB73',
     initials: 'GB',
   },
   {
     name: 'Silvina Lucero',
-    role: 'Mentor',
+    roleKey: 'mentor',
     github: 'silvinalucerobcn-spec',
     initials: 'SL',
   },
 ];
-
-export const VONAGE_APIS = [
-  {
-    name: 'Verify v2',
-    summary: 'Passwordless SMS OTP & Silent Auth customer login',
-  },
-  {
-    name: 'Messages API',
-    summary: 'Automated two-way SMS alerts, replies & closure notices',
-  },
-  {
-    name: 'Voice API',
-    summary: 'Masked virtual-number outbound calls with DTMF opt-in',
-  },
-  {
-    name: 'Client SDK',
-    summary: 'Browser-based 3-way WebRTC mediation with live controls',
-  },
-] as const;
 
 export function githubProfileUrl(username: string): string {
   return `https://github.com/${username}`;

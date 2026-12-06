@@ -11,24 +11,27 @@ import {
 
 import { APP_URLS } from '../config.ts';
 
-export function Hero() {
+import type { LandingMessages } from '../i18n.ts';
+
+interface HeroProps {
+  messages: LandingMessages['hero'];
+}
+
+export function Hero({ messages }: Readonly<HeroProps>) {
+  const { preview } = messages;
+
   return (
     <section id="top" className="hero">
       <div className="container hero__grid">
         <div className="hero__content">
           <p className="hero__badge">
             <span className="hero__badge-dot" aria-hidden="true" />
-            <span>femCodersClub × Vonage Program</span>
+            <span>{messages.badge}</span>
           </p>
 
-          <h1 className="hero__title">
-            Real-time delivery mediation without exposing phone numbers
-          </h1>
+          <h1 className="hero__title">{messages.title}</h1>
 
-          <p className="hero__subtitle">
-            Connect customers via a mobile PWA, support agents in a real-time CRM, and couriers over
-            native SMS and voice calls—powered end-to-end by Vonage APIs.
-          </p>
+          <p className="hero__subtitle">{messages.subtitle}</p>
 
           <div className="hero__actions">
             <a
@@ -38,7 +41,7 @@ export function Hero() {
               className="btn btn--primary btn--lg"
             >
               <Smartphone size={19} strokeWidth={2.2} aria-hidden="true" />
-              <span>Open Customer App (PWA)</span>
+              <span>{messages.openClient}</span>
               <ExternalLink size={16} strokeWidth={2.2} aria-hidden="true" />
             </a>
 
@@ -49,7 +52,7 @@ export function Hero() {
               className="btn btn--ghost-dark btn--lg"
             >
               <Headphones size={19} strokeWidth={2.2} aria-hidden="true" />
-              <span>Open Support CRM</span>
+              <span>{messages.openCrm}</span>
               <ExternalLink size={16} strokeWidth={2.2} aria-hidden="true" />
             </a>
           </div>
@@ -57,12 +60,12 @@ export function Hero() {
           <div className="hero__secondary-links">
             <a href="#demo" className="hero__anchor">
               <PlayCircle size={15} strokeWidth={2.2} aria-hidden="true" />
-              <span>Watch demo video (2:30)</span>
+              <span>{messages.watchDemo}</span>
             </a>
 
             <a href="#install-pwa" className="hero__anchor">
               <ArrowDown size={15} strokeWidth={2.2} aria-hidden="true" />
-              <span>How to install the Customer App on your phone</span>
+              <span>{messages.installLink}</span>
             </a>
           </div>
         </div>
@@ -73,26 +76,24 @@ export function Hero() {
               <span className="preview-crm__dot preview-crm__dot--coral" />
               <span className="preview-crm__dot preview-crm__dot--amber" />
               <span className="preview-crm__dot preview-crm__dot--green" />
-              <span className="preview-crm__label">Support CRM · Live Mediation</span>
+              <span className="preview-crm__label">{preview.crmLabel}</span>
             </div>
 
             <div className="preview-crm__body">
               <div className="preview-card preview-card--highlight">
                 <div className="preview-card__row">
-                  <span className="preview-card__title">3-Way Mediation Call</span>
-                  <span className="preview-pill preview-pill--live">Connected · 01:24</span>
+                  <span className="preview-card__title">{preview.callTitle}</span>
+                  <span className="preview-pill preview-pill--live">{preview.livePill}</span>
                 </div>
-                <p className="preview-card__meta">Agent · Customer (PWA) · Driver (Phone)</p>
+                <p className="preview-card__meta">{preview.callMeta}</p>
               </div>
 
               <div className="preview-card">
-                <span className="preview-card__title">Real-time Audit Timeline (SSE)</span>
+                <span className="preview-card__title">{preview.timelineTitle}</span>
                 <ul className="preview-timeline">
-                  <li>Driver alerted automatically via Vonage SMS</li>
-                  <li>Driver replied &ldquo;2&rdquo; to request mediation</li>
-                  <li className="preview-timeline__accent">
-                    3 participants bridged via virtual number
-                  </li>
+                  <li>{preview.timelineItems[0]}</li>
+                  <li>{preview.timelineItems[1]}</li>
+                  <li className="preview-timeline__accent">{preview.timelineItems[2]}</li>
                 </ul>
               </div>
             </div>
@@ -101,32 +102,27 @@ export function Hero() {
           <div className="preview-phone">
             <p className="preview-phone__privacy">
               <Lock size={12} strokeWidth={2.2} />
-              <span>Protected · Numbers hidden</span>
+              <span>{preview.protectedLabel}</span>
             </p>
-            <p className="preview-phone__title">Mediation call</p>
+            <p className="preview-phone__title">{preview.phoneTitle}</p>
             <p className="preview-phone__timer">01:24</p>
             <ul className="preview-phone__list">
-              <li className="preview-phone__participant preview-phone__participant--active">
-                <span className="preview-phone__avatar preview-phone__avatar--primary">S</span>
-                <div>
-                  <span className="preview-phone__name">Support</span>
-                  <span className="preview-phone__role">In call</span>
-                </div>
-              </li>
-              <li className="preview-phone__participant">
-                <span className="preview-phone__avatar">D</span>
-                <div>
-                  <span className="preview-phone__name">Driver</span>
-                  <span className="preview-phone__role">By phone</span>
-                </div>
-              </li>
-              <li className="preview-phone__participant">
-                <span className="preview-phone__avatar">Y</span>
-                <div>
-                  <span className="preview-phone__name">You</span>
-                  <span className="preview-phone__role">Mic active</span>
-                </div>
-              </li>
+              {preview.participants.map((participant, index) => (
+                <li
+                  key={participant.name}
+                  className={`preview-phone__participant${index === 0 ? ' preview-phone__participant--active' : ''}`}
+                >
+                  <span
+                    className={`preview-phone__avatar${index === 0 ? ' preview-phone__avatar--primary' : ''}`}
+                  >
+                    {participant.initial}
+                  </span>
+                  <div>
+                    <span className="preview-phone__name">{participant.name}</span>
+                    <span className="preview-phone__role">{participant.role}</span>
+                  </div>
+                </li>
+              ))}
             </ul>
             <div className="preview-phone__controls">
               <span className="preview-phone__btn preview-phone__btn--mute">

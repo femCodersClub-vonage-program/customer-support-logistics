@@ -1,12 +1,20 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 import { App } from './App.tsx';
 import { APP_URLS, CORE_TEAM, MENTORS, githubProfileUrl } from './config.ts';
+import { LOCALE_STORAGE_KEY } from './i18n.ts';
 
 describe('Landing App', () => {
-  it('links to the Customer PWA and Support CRM from the hero', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    window.history.replaceState({}, '', '/');
+  });
+
+  it('defaults to English and links to the Customer PWA, Support CRM, and Demo section', () => {
     render(<App />);
+
+    expect(document.documentElement.lang).toBe('en');
 
     const clientCta = screen.getByRole('link', { name: 'Open Customer App (PWA)' });
     const crmCta = screen.getByRole('link', { name: 'Open Support CRM' });
@@ -22,6 +30,48 @@ describe('Landing App', () => {
     expect(screen.getByRole('link', { name: 'Watch demo video (2:30)' })).toHaveAttribute(
       'href',
       '#demo',
+    );
+  });
+
+  it('switches between English and Spanish, updates document metadata, and persists choice', () => {
+    render(<App />);
+
+    const enButton = screen.getByRole('button', { name: 'EN' });
+    const esButton = screen.getByRole('button', { name: 'ES' });
+
+    expect(enButton).toHaveAttribute('aria-pressed', 'true');
+    expect(esButton).toHaveAttribute('aria-pressed', 'false');
+
+    fireEvent.click(esButton);
+
+    expect(document.documentElement.lang).toBe('es');
+    expect(document.title).toContain('Mediación de entregas en tiempo real');
+    expect(window.localStorage.getItem(LOCALE_STORAGE_KEY)).toBe('es');
+    expect(esButton).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('link', { name: 'Abrir App Cliente (PWA)' })).toHaveAttribute(
+      'href',
+      APP_URLS.client,
+    );
+    expect(screen.getByRole('heading', { level: 3, name: 'Equipo' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 3, name: 'Mentoras' })).toBeInTheDocument();
+
+    fireEvent.click(enButton);
+
+    expect(document.documentElement.lang).toBe('en');
+    expect(window.localStorage.getItem(LOCALE_STORAGE_KEY)).toBe('en');
+    expect(screen.getByRole('link', { name: 'Open Customer App (PWA)' })).toBeInTheDocument();
+  });
+
+  it('respects ?lang=es in the URL query string', () => {
+    window.history.replaceState({}, '', '/?lang=es');
+
+    render(<App />);
+
+    expect(document.documentElement.lang).toBe('es');
+    expect(screen.getByRole('button', { name: 'ES' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('link', { name: 'Abrir CRM de Soporte' })).toHaveAttribute(
+      'href',
+      APP_URLS.crm,
     );
   });
 

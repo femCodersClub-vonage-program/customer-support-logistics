@@ -5,43 +5,25 @@ import { APP_URLS } from '../config.ts';
 
 import { QrCode } from './QrCode.tsx';
 
+import type { LandingMessages } from '../i18n.ts';
+
 type Platform = 'android' | 'ios';
 
-const GUIDES = {
-  android: {
-    badge: 'Android · Google Chrome',
-    badgeClass: 'install-badge install-badge--android',
-    steps: [
-      'Open the Customer App URL in Google Chrome on your Android phone.',
-      'Tap the “Install app” banner at the bottom—or open the Chrome menu (three dots) at the top right.',
-      'Select “Add to Home screen” and confirm to install it like a native app.',
-    ],
-  },
-  ios: {
-    badge: 'iPhone · Safari (iOS)',
-    badgeClass: 'install-badge install-badge--ios',
-    steps: [
-      'Open the Customer App URL in Safari on your iPhone.',
-      'Tap the Share icon (square with an upward arrow) in the bottom toolbar.',
-      'Scroll down, select “Add to Home Screen”, and tap “Add”.',
-    ],
-  },
-} as const;
+interface InstallPwaGuideProps {
+  messages: LandingMessages['install'];
+}
 
-export function InstallPwaGuide() {
+export function InstallPwaGuide({ messages }: Readonly<InstallPwaGuideProps>) {
   const [selectedPlatform, setSelectedPlatform] = useState<Platform>('android');
 
   return (
     <section id="install-pwa" className="section section--soft">
       <div className="container">
-        <p className="section__eyebrow">Customer Mobile App (PWA)</p>
-        <h2 className="section__title">Install the app on your phone in 10 seconds</h2>
-        <p className="section__lead">
-          No App Store or Google Play download required. The Customer App is a lightweight
-          Progressive Web App with full-screen access and automatic updates.
-        </p>
+        <p className="section__eyebrow">{messages.eyebrow}</p>
+        <h2 className="section__title">{messages.title}</h2>
+        <p className="section__lead">{messages.lead}</p>
 
-        <div className="install-tabs" role="tablist" aria-label="Choose your mobile platform">
+        <div className="install-tabs" role="tablist" aria-label={messages.tabsAriaLabel}>
           <button
             type="button"
             role="tab"
@@ -51,7 +33,7 @@ export function InstallPwaGuide() {
             className={`install-tab${selectedPlatform === 'android' ? ' install-tab--active' : ''}`}
             onClick={() => setSelectedPlatform('android')}
           >
-            Android · Chrome
+            {messages.androidTab}
           </button>
           <button
             type="button"
@@ -62,7 +44,7 @@ export function InstallPwaGuide() {
             className={`install-tab${selectedPlatform === 'ios' ? ' install-tab--active' : ''}`}
             onClick={() => setSelectedPlatform('ios')}
           >
-            iPhone · Safari
+            {messages.iosTab}
           </button>
         </div>
 
@@ -74,7 +56,7 @@ export function InstallPwaGuide() {
             className={`install-card${selectedPlatform === 'android' ? ' install-card--active' : ''}`}
           >
             <div className="install-card__header">
-              <span className={GUIDES.android.badgeClass}>{GUIDES.android.badge}</span>
+              <span className="install-badge install-badge--android">{messages.androidBadge}</span>
               <MoreVertical
                 size={18}
                 strokeWidth={2}
@@ -84,14 +66,14 @@ export function InstallPwaGuide() {
             </div>
 
             <ol className="install-steps">
-              {GUIDES.android.steps.map((step) => (
+              {messages.androidSteps.map((step) => (
                 <li key={step}>{step}</li>
               ))}
             </ol>
 
             <p className="install-card__note">
               <CheckCircle2 size={16} strokeWidth={2.2} aria-hidden="true" />
-              <span>Full-screen experience with automatic updates</span>
+              <span>{messages.androidNote}</span>
             </p>
           </article>
 
@@ -102,7 +84,7 @@ export function InstallPwaGuide() {
             className={`install-card${selectedPlatform === 'ios' ? ' install-card--active' : ''}`}
           >
             <div className="install-card__header">
-              <span className={GUIDES.ios.badgeClass}>{GUIDES.ios.badge}</span>
+              <span className="install-badge install-badge--ios">{messages.iosBadge}</span>
               <Share
                 size={18}
                 strokeWidth={2}
@@ -112,31 +94,28 @@ export function InstallPwaGuide() {
             </div>
 
             <ol className="install-steps">
-              {GUIDES.ios.steps.map((step) => (
+              {messages.iosSteps.map((step) => (
                 <li key={step}>{step}</li>
               ))}
             </ol>
 
             <p className="install-card__note">
               <CheckCircle2 size={16} strokeWidth={2.2} aria-hidden="true" />
-              <span>Launches directly from your iPhone Home Screen</span>
+              <span>{messages.iosNote}</span>
             </p>
           </article>
 
-          <aside className="qr-card" aria-label="Scan QR code to open Customer App on mobile">
+          <aside className="qr-card" aria-label={messages.qrAsideAriaLabel}>
             <div className="qr-card__top">
               <Smartphone size={18} strokeWidth={2.2} aria-hidden="true" />
-              <h3 className="qr-card__title">Scan from your phone</h3>
+              <h3 className="qr-card__title">{messages.qrTitle}</h3>
             </div>
 
             <div className="qr-card__frame">
-              <QrCode
-                value={APP_URLS.client}
-                label={`QR code linking to Customer App at ${APP_URLS.client}`}
-              />
+              <QrCode value={APP_URLS.client} label={messages.qrAriaLabel(APP_URLS.client)} />
             </div>
 
-            <p className="qr-card__caption">Point your camera to open the Customer PWA directly</p>
+            <p className="qr-card__caption">{messages.qrCaption}</p>
 
             <a
               href={APP_URLS.client}
@@ -144,7 +123,7 @@ export function InstallPwaGuide() {
               rel="noopener noreferrer"
               className="btn btn--primary qr-card__cta"
             >
-              <span>Open Customer App</span>
+              <span>{messages.openClient}</span>
               <ExternalLink size={15} strokeWidth={2.2} aria-hidden="true" />
             </a>
           </aside>
