@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { CORE_TEAM, MENTORS, githubAvatarUrl, githubProfileUrl } from '../config.ts';
 
 import type { TeamMember } from '../config.ts';
+import type { LandingMessages } from '../i18n.ts';
 
 function MemberAvatar({
   member,
@@ -34,15 +35,16 @@ function MemberAvatar({
 
 function MemberCard({
   member,
+  roleLabel,
   variant,
-}: Readonly<{ member: TeamMember; variant: 'core' | 'mentor' }>) {
+}: Readonly<{ member: TeamMember; roleLabel: string; variant: 'core' | 'mentor' }>) {
   return (
     <li className="member-card">
       <div className="member-card__top">
         <MemberAvatar member={member} variant={variant} />
         <div className="member-card__info">
           <h4 className="member-card__name">{member.name}</h4>
-          <span className={`member-card__role member-card__role--${variant}`}>{member.role}</span>
+          <span className={`member-card__role member-card__role--${variant}`}>{roleLabel}</span>
         </div>
       </div>
 
@@ -59,30 +61,42 @@ function MemberCard({
   );
 }
 
-export function TeamSection() {
+interface TeamSectionProps {
+  messages: LandingMessages['team'];
+}
+
+export function TeamSection({ messages }: Readonly<TeamSectionProps>) {
   return (
     <section id="team" className="section section--white">
       <div className="container">
-        <p className="section__eyebrow">The people behind CSL</p>
-        <h2 className="section__title">Meet the Team &amp; Mentors</h2>
-        <p className="section__lead">
-          Built collaboratively as part of the femCodersClub × Vonage Program.
-        </p>
+        <p className="section__eyebrow">{messages.eyebrow}</p>
+        <h2 className="section__title">{messages.title}</h2>
+        <p className="section__lead">{messages.lead}</p>
 
         <div className="team-group">
-          <h3 className="team-group__heading">Core Team</h3>
+          <h3 className="team-group__heading">{messages.coreHeading}</h3>
           <ul className="team-grid">
             {CORE_TEAM.map((member) => (
-              <MemberCard key={member.github} member={member} variant="core" />
+              <MemberCard
+                key={member.github}
+                member={member}
+                roleLabel={messages.roles[member.roleKey]}
+                variant="core"
+              />
             ))}
           </ul>
         </div>
 
         <div className="team-group">
-          <h3 className="team-group__heading">Mentors</h3>
+          <h3 className="team-group__heading">{messages.mentorsHeading}</h3>
           <ul className="team-grid team-grid--mentors">
             {MENTORS.map((member) => (
-              <MemberCard key={member.github} member={member} variant="mentor" />
+              <MemberCard
+                key={member.github}
+                member={member}
+                roleLabel={messages.roles[member.roleKey]}
+                variant="mentor"
+              />
             ))}
           </ul>
         </div>
