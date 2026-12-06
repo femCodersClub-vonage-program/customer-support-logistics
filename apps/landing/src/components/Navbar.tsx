@@ -17,6 +17,9 @@ export function Navbar() {
           <a href="#how-it-works" className="navbar__link">
             How it works
           </a>
+          <a href="#demo" className="navbar__link">
+            Demo
+          </a>
           <a href="#install-pwa" className="navbar__link">
             Install mobile app
           </a>

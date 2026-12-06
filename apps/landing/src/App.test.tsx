@@ -18,6 +18,21 @@ describe('Landing App', () => {
     expect(crmCta).toHaveAttribute('href', APP_URLS.crm);
     expect(crmCta).toHaveAttribute('target', '_blank');
     expect(crmCta).toHaveAttribute('rel', 'noopener noreferrer');
+
+    expect(screen.getByRole('link', { name: 'Watch demo video (2:30)' })).toHaveAttribute(
+      'href',
+      '#demo',
+    );
+  });
+
+  it('renders the embedded privacy-safe demo video section with poster', () => {
+    const { container } = render(<App />);
+
+    const video = container.querySelector('video.demo-player__video');
+    expect(video).not.toBeNull();
+    expect(video).toHaveAttribute('src', './demo.mp4');
+    expect(video).toHaveAttribute('poster', './demo-poster.jpg');
+    expect(video).toHaveAttribute('controls');
   });
 
   it('switches mobile install instructions between Android and iPhone and renders a QR code', () => {
