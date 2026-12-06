@@ -1,3 +1,4 @@
+import { DemoVideo } from './components/DemoVideo.tsx';
 import { Footer } from './components/Footer.tsx';
 import { Hero } from './components/Hero.tsx';
 import { HowItWorks } from './components/HowItWorks.tsx';
@@ -12,6 +13,7 @@ export function App() {
       <main>
         <Hero />
         <HowItWorks />
+        <DemoVideo />
         <InstallPwaGuide />
         <TeamSection />
       </main>

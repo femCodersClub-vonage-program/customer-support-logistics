@@ -5,6 +5,7 @@ import {
   Lock,
   Mic,
   PhoneCall,
+  PlayCircle,
   Smartphone,
 } from 'lucide-react';
 
@@ -54,22 +55,15 @@ export function Hero() {
           </div>
 
           <div className="hero__secondary-links">
+            <a href="#demo" className="hero__anchor">
+              <PlayCircle size={15} strokeWidth={2.2} aria-hidden="true" />
+              <span>Watch demo video (2:30)</span>
+            </a>
+
             <a href="#install-pwa" className="hero__anchor">
               <ArrowDown size={15} strokeWidth={2.2} aria-hidden="true" />
               <span>How to install the Customer App on your phone</span>
             </a>
-
-            {APP_URLS.demoVideo && (
-              <a
-                href={APP_URLS.demoVideo}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hero__anchor"
-              >
-                <PhoneCall size={15} strokeWidth={2.2} aria-hidden="true" />
-                <span>Watch demo video</span>
-              </a>
-            )}
           </div>
         </div>
 

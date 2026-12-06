@@ -1,6 +1,12 @@
 # customer-support-logistics
 
-A unified customer support and logistics platform for e-commerce delivery issues. Connects customers and support agents through a two-sided web/mobile app interface. Uses Vonage APIs to bridge real-time video, SMS, and phone calls with couriers without an app.
+A unified customer support and logistics platform for e-commerce delivery issues. Connects customers and support agents through a two-sided web/mobile app interface. Uses Vonage APIs to bridge real-time voice, SMS, and phone calls with couriers without an app.
+
+## Live links
+
+- **Landing page & demo video (GitHub Pages):** https://femcodersclub-vonage-program.github.io/customer-support-logistics/
+- **Customer App (PWA):** https://client-production-8cd55b5b.up.railway.app
+- **Support CRM:** https://crm-production-cd0f5ed8.up.railway.app
 
 ## Requirements
 
@@ -30,9 +36,13 @@ apps/
   api/            NestJS backend
   client/         React PWA for customers
   crm/            Next.js CRM for support agents
+  landing/        Static project landing page (GitHub Pages)
 packages/
   api-client/     Shared API client
-  i18n/           Shared locales helpers and translated labels
+  config/         Shared TypeScript & ESLint presets
+  contracts/      Shared API contracts and Zod schemas
+  design-tokens/  Shared CSS design tokens
+  i18n/           Shared locale helpers and translated labels
   shared-types/   Shared TypeScript types
 ```
 
