@@ -15,6 +15,7 @@ export interface TeamMember {
   roleKey: MemberRoleKey;
   github: string;
   initials: string;
+  linkedin?: string;
 }
 
 export const CORE_TEAM: readonly TeamMember[] = [
@@ -23,24 +24,28 @@ export const CORE_TEAM: readonly TeamMember[] = [
     roleKey: 'teamLead',
     github: 'ElviaBth',
     initials: 'EB',
+    linkedin: 'https://www.linkedin.com/in/elvia-benedith/',
   },
   {
     name: 'Clàudia López',
     roleKey: 'developer',
     github: 'claudiabcn',
     initials: 'CL',
+    linkedin: 'https://www.linkedin.com/in/claudia-lpez-torres',
   },
   {
     name: 'Paula García',
     roleKey: 'developer',
     github: 'paula-gi',
     initials: 'PG',
+    linkedin: 'https://es.linkedin.com/in/paulagarc%C3%ADaiglesias',
   },
   {
     name: 'Alba Riera Velázquez',
     roleKey: 'developer',
     github: 'rieradipe',
     initials: 'AR',
+    linkedin: 'https://www.linkedin.com/in/rieradipe/',
   },
   {
     name: 'Violeta Cobo',
@@ -56,18 +61,21 @@ export const MENTORS: readonly TeamMember[] = [
     roleKey: 'mentor',
     github: 'Irina-Ichim',
     initials: 'II',
+    linkedin: 'https://www.linkedin.com/in/irina-ichim-desarrolladora/',
   },
   {
     name: 'Gabriela Bustamante',
     roleKey: 'mentor',
     github: 'GabyB73',
     initials: 'GB',
+    linkedin: 'https://www.linkedin.com/in/gabriela-bustamante-/',
   },
   {
     name: 'Silvina Lucero',
     roleKey: 'mentor',
     github: 'silvinalucerobcn-spec',
     initials: 'SL',
+    linkedin: 'https://www.linkedin.com/in/silvina-lucero/',
   },
 ];
 

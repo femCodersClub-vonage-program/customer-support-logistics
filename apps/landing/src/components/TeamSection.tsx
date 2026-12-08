@@ -57,6 +57,18 @@ function MemberCard({
         <span>GitHub · @{member.github}</span>
         <ExternalLink size={14} strokeWidth={2.2} aria-hidden="true" />
       </a>
+      {member.linkedin && (
+        <a
+          href={member.linkedin}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="member-card__link"
+          aria-label={`LinkedIn · ${member.name}`}
+        >
+          <span>LinkedIn</span>
+          <ExternalLink size={14} strokeWidth={2.2} aria-hidden="true" />
+        </a>
+      )}
     </li>
   );
 }
