@@ -119,6 +119,24 @@ describe('Landing App', () => {
     }
   });
 
+  it('renders LinkedIn profile links only for members with a configured URL', () => {
+    render(<App />);
+
+    for (const member of [...CORE_TEAM, ...MENTORS]) {
+      const linkName = `LinkedIn · ${member.name}`;
+
+      if (member.linkedin) {
+        const link = screen.getByRole('link', { name: linkName });
+
+        expect(link).toHaveAttribute('href', member.linkedin);
+        expect(link).toHaveAttribute('target', '_blank');
+        expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+      } else {
+        expect(screen.queryByRole('link', { name: linkName })).not.toBeInTheDocument();
+      }
+    }
+  });
+
   it('falls back to initials if a GitHub avatar fails to load', () => {
     const { container } = render(<App />);
 

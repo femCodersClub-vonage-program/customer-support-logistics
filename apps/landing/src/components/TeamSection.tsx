@@ -48,15 +48,29 @@ function MemberCard({
         </div>
       </div>
 
-      <a
-        href={githubProfileUrl(member.github)}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="member-card__link"
-      >
-        <span>GitHub · @{member.github}</span>
-        <ExternalLink size={14} strokeWidth={2.2} aria-hidden="true" />
-      </a>
+      <div className="member-card__links">
+        <a
+          href={githubProfileUrl(member.github)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="member-card__link"
+        >
+          <span>GitHub · @{member.github}</span>
+          <ExternalLink size={14} strokeWidth={2.2} aria-hidden="true" />
+        </a>
+        {member.linkedin && (
+          <a
+            href={member.linkedin}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="member-card__link"
+            aria-label={`LinkedIn · ${member.name}`}
+          >
+            <span>LinkedIn</span>
+            <ExternalLink size={14} strokeWidth={2.2} aria-hidden="true" />
+          </a>
+        )}
+      </div>
     </li>
   );
 }

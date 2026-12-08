@@ -158,16 +158,19 @@ a {
   color: var(--color-surface);
   font-weight: 700;
   font-size: 1rem;
+  min-width: 0;
 }
 
 .navbar__title {
-  white-space: nowrap;
+  white-space: normal;
+  line-height: 1.2;
 }
 
 .navbar__nav {
   display: flex;
   align-items: center;
   gap: 0.75rem;
+  flex-shrink: 0;
 }
 
 .navbar__link {
@@ -275,6 +278,7 @@ a {
 
 .hero__title {
   margin: 0;
+  color: var(--color-surface);
   font-size: clamp(2rem, 4.4vw, 3.125rem);
   font-weight: 700;
   line-height: 1.14;
@@ -1063,12 +1067,17 @@ a {
   color: var(--color-secondary);
 }
 
+.member-card__links {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: auto;
+}
+
 .member-card__link {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.4375rem;
-  margin-top: auto;
   min-height: 2.5rem;
   padding: 0.4375rem 0.875rem;
   border-radius: var(--radius-md);
@@ -1151,6 +1160,10 @@ a {
 
   .team-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .navbar__title {
+    white-space: nowrap;
   }
 }
 
