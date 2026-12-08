@@ -52,6 +52,7 @@ export const CORE_TEAM: readonly TeamMember[] = [
     roleKey: 'qaEngineer',
     github: 'viio1',
     initials: 'VC',
+    linkedin: 'https://www.linkedin.com/in/violeta-cobo',
   },
 ];
 
